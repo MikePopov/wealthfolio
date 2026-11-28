@@ -1,0 +1,7 @@
+{
+  "id": "holdings-count",
+  "question": "How many holdings do I have in my portfolio, excluding cash?",
+  "expected_holdings": {"AAPL": 10, "MSFT": 5, "NVDA": 15, "VWCE": 50},
+  "ground_truth": {"non_cash_holdings": 4, "cash_balances": 2},
+  "cash_currencies": ["EUR", "USD"]
+}
