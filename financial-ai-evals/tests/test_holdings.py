@@ -1,6 +1,6 @@
 import pytest
 
-from evaluators.holdings import evaluate_holdings
+from evaluators.holdings import evaluate_holdings, evaluate_holdings_output
 
 
 EXPECTED = {"AAPL": 10, "MSFT": 5, "NVDA": 15, "VWCE": 50}
@@ -36,3 +36,28 @@ def test_evaluate_holdings(actual, expected_pass, error_fragment):
         assert result["errors"] == []
     else:
         assert any(error_fragment in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("metadata,passed", [
+    ({}, True),
+    ({"truncated": False}, True),
+    ({"originalCount": 4, "truncated": False}, True),
+    ({"originalCount": 6, "truncated": True}, False),
+    ({"originalCount": 6}, False),
+    ({"originalCount": 4, "truncated": True}, False),
+    ({"truncated": "false"}, False),
+    ({"originalCount": True}, False),
+])
+def test_complete_holdings_output_checks_count_metadata(metadata, passed):
+    result = evaluate_holdings_output(EXPECTED, {"holdings": VALID, **metadata})
+    assert result["passed"] is passed
+
+
+def test_saved_bug_trace_fails_metadata_check():
+    from pathlib import Path
+    from evaluate_trace import get_holdings_result, read_events
+
+    path = Path(__file__).resolve().parents[1] / "traces" / "holdings_count.txt"
+    result = evaluate_holdings_output(EXPECTED, get_holdings_result(read_events(path)))
+    assert result["passed"] is False
+    assert any("originalCount" in error for error in result["errors"])

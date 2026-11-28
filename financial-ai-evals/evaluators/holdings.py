@@ -43,3 +43,23 @@ def evaluate_holdings(expected: dict, actual: list) -> dict:
     for symbol in sorted(expected.keys() - seen):
         errors.append(f"Missing symbol: {symbol}")
     return {"passed": not errors, "errors": errors}
+
+
+def evaluate_holdings_output(expected: dict, output: dict) -> dict:
+    """Check a complete expected portfolio, including tool count metadata.
+
+    Missing optional truncation fields mean no truncation, matching the tool DTO.
+    This scenario expects all reference positions, not a deliberately limited page.
+    """
+    if not isinstance(output, dict):
+        return {"passed": False, "errors": ["Holdings output must be an object"]}
+    result = evaluate_holdings(expected, output.get("holdings"))
+    errors = result["errors"]
+    truncated = output.get("truncated", False)
+    if not isinstance(truncated, bool) or truncated:
+        errors.append("truncated must be false or absent for the complete portfolio")
+    if "originalCount" in output:
+        count = output["originalCount"]
+        if isinstance(count, bool) or not isinstance(count, int) or count != len(expected):
+            errors.append("originalCount must equal the expected non-cash position count")
+    return {"passed": not errors, "errors": errors}

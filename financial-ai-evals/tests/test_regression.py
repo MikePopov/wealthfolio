@@ -37,7 +37,7 @@ def events():
     ]
 
 
-def test_regression_calls_assistant_once_and_retains_failure(tmp_path):
+def test_regression_calls_assistant_once_and_retains_both_failures(tmp_path):
     wealthfolio = Mock()
     wealthfolio.get_json.return_value = snapshot()
     wealthfolio.stream_chat.return_value = validate_completed_trace(events())
@@ -49,7 +49,7 @@ def test_regression_calls_assistant_once_and_retains_failure(tmp_path):
         CASE, wealthfolio=wealthfolio, assistant_model="test-assistant",
         judge_client=client, judge_model="test-judge", reports_dir=tmp_path,
     )
-    assert report["checks"]["tool_data"]["status"] == "PASS"
+    assert report["checks"]["tool_data"]["status"] == "FAIL"
     assert report["checks"]["answer_count"]["status"] == "FAIL"
     wealthfolio.stream_chat.assert_called_once()
     request = wealthfolio.stream_chat.call_args.args[0]
@@ -79,7 +79,7 @@ def test_judge_failure_keeps_tool_result_and_is_not_answer_fail(tmp_path):
         CASE, wealthfolio=wealthfolio, assistant_model="test",
         judge_client=client, judge_model="test", reports_dir=tmp_path,
     )
-    assert report["checks"]["tool_data"]["status"] == "PASS"
+    assert report["checks"]["tool_data"]["status"] == "FAIL"
     assert report["checks"]["answer_count"] == {"status": "ERROR", "error_type": "JudgeError"}
     assert "sensitive-provider-message" not in json.dumps(report)
 

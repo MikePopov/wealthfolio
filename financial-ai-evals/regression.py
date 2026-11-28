@@ -11,7 +11,7 @@ from openai import OpenAIError
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from evaluate_trace import get_holdings_result
-from evaluators.holdings import evaluate_holdings
+from evaluators.holdings import evaluate_holdings_output
 from evaluators.holdings_judge import (
     GroundTruth, JUDGE_INSTRUCTIONS, PROMPT_VERSION, JudgeError, judge_holdings,
 )
@@ -84,7 +84,7 @@ def run_regression(case, *, wealthfolio, assistant_model, judge_client, judge_mo
         except (ValueError, KeyError, TypeError):
             report["checks"]["tool_data"] = {"status": "FAIL", "reason": "No usable get_holdings result"}
         else:
-            result = evaluate_holdings(case.expected_holdings, data["holdings"])
+            result = evaluate_holdings_output(case.expected_holdings, data)
             report["checks"]["tool_data"] = {"status": "PASS" if result["passed"] else "FAIL", **result}
             report["tool_metadata"] = {key: data.get(key) for key in ("originalCount", "truncated")}
         try:

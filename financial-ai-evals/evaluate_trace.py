@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from evaluators.holdings import evaluate_holdings
+from evaluators.holdings import evaluate_holdings_output
 
 
 EXPECTED = {"AAPL": 10, "MSFT": 5, "NVDA": 15, "VWCE": 50}
@@ -50,7 +50,7 @@ def get_holdings_result(events: list[dict]) -> dict:
 if __name__ == "__main__":
     events = read_events(Path(__file__).parent / "traces" / "holdings_count.txt")
     tool_data = get_holdings_result(events)
-    result = evaluate_holdings(EXPECTED, tool_data["holdings"])
+    result = evaluate_holdings_output(EXPECTED, tool_data)
     print("Tool Evaluation:", result)
     print("Original count:", tool_data.get("originalCount"))
     print("Truncated:", tool_data.get("truncated"))

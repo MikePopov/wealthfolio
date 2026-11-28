@@ -155,7 +155,9 @@ checks structured tool data, while `judge_holdings` checks final message text.
 The judge receives trusted scenario counts, not data copied from the tool.
 A wrong answer is FAILED, not xfail, so the exit code remains nonzero until the
 behavior actually passes. A passing run alone does not prove a permanent fix.
-Tool metadata (`originalCount`, `truncated`) is recorded but not scored yet.
+The deterministic check also scores `originalCount` and `truncated` against the
+complete synthetic reference: no truncation is expected, and any original count
+must count only the four non-cash positions. Optional omitted fields are accepted.
 
 Each completed run saves `reports/regression/<UTC timestamp>-<unique suffix>/`:
 
@@ -207,6 +209,41 @@ Other financial fields and lifecycle events were omitted; it is not a raw export
 Concatenated JSON objects deliberately match the source format.
 
 The deterministic evaluator checks aggregate symbol/quantity correctness,
-duplicates and cash exclusion against trusted reference data. It does not check
-`originalCount`, `truncated`, valuations, or the assistant's answer. A passing
-tool evaluation does not validate the full tool contract or final answer.
+duplicates and cash exclusion against trusted reference data. Its output wrapper
+also checks `originalCount` and `truncated` for this complete-portfolio scenario.
+The saved bug trace intentionally fails this metadata check; keep it unchanged
+as regression evidence. Valuations and the assistant's answer remain outside
+this deterministic check.
+
+## Holdings count fix: impact and verification
+
+Architecture impact: `get_holdings` counts the non-cash population before applying
+`MAX_HOLDINGS`. The output fields and omission rules are unchanged. Account scope,
+row ordering, returned positions, valuations, service calls, provider settings,
+chat execution, retries and persistence are unchanged. The correction is shared
+by AI chat (web and Tauri) and MCP through `wealthfolio-agent-tools`; the holdings
+UI consumes the same metadata to show a returned/total badge. Existing saved
+chat outputs are not rewritten.
+
+The Rust integration suite `crates/ai/tests/holdings_counts.rs` calls both the
+catalog tool and its Rig adapter with mocked services, in aggregate and single
+account modes. It covers cash exclusion, the 100-position boundary, real
+truncation, empty/cash-only portfolios and preservation of alternative assets.
+The Python output evaluator now detects the original metadata defect as well as
+incorrect holdings. Neither the judge rubric nor its golden labels are changed.
+
+Before rebuilding the running web image:
+
+```sh
+cargo test --locked -p wealthfolio-ai --features test-utils --test holdings_counts
+cargo test --locked -p wealthfolio-agent-tools -p wealthfolio-mcp
+cargo test --locked -p wealthfolio-ai --features test-utils
+cargo fmt --all -- --check
+cargo clippy --locked -p wealthfolio-agent-tools -p wealthfolio-ai --all-targets --all-features -- -D warnings
+cargo check --locked -p wealthfolio-app -p wealthfolio-server
+pnpm --filter frontend exec vitest run src/features/ai-assistant/components/tool-uis/holdings-tool-ui.test.ts src/features/ai-assistant/hooks/use-chat-runtime.test.ts src/adapters/adapter-command-parity.test.ts
+```
+
+Native runtime compilation needs the system dependencies and frontend placeholder
+described in CI. The live regression must target the rebuilt image; a checkout
+change alone cannot change an already running Docker container.

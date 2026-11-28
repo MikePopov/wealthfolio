@@ -238,7 +238,7 @@ impl AgentTool for GetHoldings {
         let base_currency = env.base_currency();
         let account_id = args.account_id.as_deref().filter(|id| !id.is_empty());
 
-        let holdings = if let Some(account_id) = account_id {
+        let mut holdings = if let Some(account_id) = account_id {
             let account = env
                 .account_service()
                 .get_account(account_id)
@@ -267,12 +267,13 @@ impl AgentTool for GetHoldings {
         let account_names: HashMap<String, String> =
             accounts.into_iter().map(|a| (a.id, a.name)).collect();
 
+        // Truncation counts the non-cash output population, before applying the limit.
+        holdings.retain(|h| h.holding_type != wealthfolio_core::holdings::HoldingType::Cash);
         let original_count = holdings.len();
 
-        // Convert to DTOs, filtering out cash positions, and apply limit
+        // Convert to DTOs and apply limit
         let holdings_dto: Vec<HoldingDto> = holdings
             .into_iter()
-            .filter(|h| h.holding_type != wealthfolio_core::holdings::HoldingType::Cash)
             .take(MAX_HOLDINGS)
             .map(|h| {
                 let account = account_names
