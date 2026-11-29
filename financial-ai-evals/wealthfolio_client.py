@@ -27,16 +27,22 @@ class WealthfolioClient:
             raise WealthfolioError("Wealthfolio URL must be an HTTP loopback origin")
         self.origin = base_url.rstrip("/")
         self.opener = build_opener(ProxyHandler({}), NoRedirect())
+        self.created_thread_ids = []
 
     def get_json(self, path, *, body=None):
+        return self.request_json(path, method="GET" if body is None else "POST", body=body)
+
+    def request_json(self, path, *, method, body=None):
         request = Request(
             self.origin + path,
             data=None if body is None else json.dumps(body).encode(),
             headers={"Content-Type": "application/json"},
+            method=method,
         )
         try:
             with self.opener.open(request, timeout=15) as response:
-                return json.load(response)
+                content = response.read()
+                return json.loads(content) if content else None
         except Exception as exc:
             raise WealthfolioError(f"Local API error: {type(exc).__name__}") from None
 
@@ -81,6 +87,10 @@ class WealthfolioClient:
                         if not isinstance(event, dict) or not isinstance(event.get("type"), str):
                             raise WealthfolioError("Invalid stream event")
                         events.append(event)
+                        if len(events) == 1 and event["type"] == "system":
+                            thread_id = event.get("threadId")
+                            if isinstance(thread_id, str) and thread_id:
+                                self.created_thread_ids.append(thread_id)
                         if event["type"] == "error":
                             raise WealthfolioError("Assistant stream returned an error event")
                         if event["type"] == "done":

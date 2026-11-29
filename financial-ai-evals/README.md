@@ -119,7 +119,70 @@ by default to avoid exposing provider exception contents. Never enable local
 variable dumps or HTTP debug logging when running with real credentials.
 This is judge validation on saved answers, not live Wealthfolio regression.
 
-## Run a live Wealthfolio regression
+## Run with API-prepared test data
+
+Use one disposable server for the whole sequential run. The working Wealthfolio
+on port 8088 remains untouched. Start the existing built image once:
+
+```sh
+.venv/bin/python test_server.py start
+```
+
+This starts `wealthfolio-evals` on `127.0.0.1:18088` with an encrypted in-memory
+data directory, one default profile, English, EUR, UTC and a fixed manual USD/EUR
+rate. Existing E2E market-data fixtures replace live market providers. The OpenAI
+key comes from `OPENAI_API_KEY`, or is read from the existing local app's
+SecretStore API (`--key-source-url` changes its origin). It is submitted to the
+test server's existing encrypted SecretStore API, never written to a fixture,
+CLI argument, log or plaintext env file. `--image` chooses an already-built
+server image; this workflow does not build Docker or restart between scenarios.
+
+```sh
+.venv/bin/python promptfoo_cli.py eval \
+  --assistant-model gpt-6-astra --judge-model gpt-6-astra \
+  --wealthfolio-url http://127.0.0.1:18088 \
+  --wealthfolio-container wealthfolio-evals --seed-holdings
+```
+
+`--seed-holdings` requires the disposable-server Docker label and verifies the
+container/URL binding. It refuses existing accounts, holdings or chat threads.
+Leftover non-FX assets also prevent setup; they are not silently accepted as baseline.
+Setup creates a Brokerage Account and four manual investment assets, then submits
+one snapshot through the ordinary API. The input is
+`datasets/holdings_fixture.json`: AAPL 10, MSFT 5, NVDA 15, VWCE 50, cash EUR
+12995 and USD -6115, with a fixed date and manual cost/price inputs. A bounded
+poll verifies the expected quantities and exact native cash amounts before eval.
+
+After the eval, a `finally` block deletes only the scenario's recorded chat,
+account and asset IDs through the API, then verifies an empty portfolio and the
+original baseline asset set. This also runs after partial setup or assistant
+failure; a cleanup failure is an execution error. `fixture.setup` and
+`fixture.cleanup` appear in successful regression JSON and Promptfoo metadata.
+Raw traces and reports stay outside the application and survive chat deletion.
+Shared profile/provider settings and the baseline FX rate remain for the next
+scenario. Run the command twice to check isolation on the same server.
+
+The pytest live entry point supports the same `--seed-holdings` flag together
+with `--wealthfolio-url http://127.0.0.1:18088 --wealthfolio-container wealthfolio-evals`.
+
+Stop the disposable server after the entire run:
+
+```sh
+.venv/bin/python test_server.py stop
+```
+
+The data is temporary: stopping the container discards its in-memory installation.
+Use one sequential eval process per test server. Abrupt process termination can
+bypass Python cleanup; a later run refuses leftover data rather than deleting it
+blindly. Restart the disposable server to recover from such an interrupted run.
+
+Architecture impact: new opt-in test tooling reuses existing account, asset,
+snapshot, chat and settings APIs, SecretStore protection, portfolio recalculation,
+and E2E market-data fixtures. No application routes, schema, retry workers or
+inference prompts change. The server stays running across scenarios; state polling
+waits for existing asynchronous calculations rather than adding application retries.
+
+## Run a live Wealthfolio regression without seeding
 
 The first live scenario is `datasets/holdings_regression.json`. It expects the
 existing synthetic portfolio: AAPL 10, MSFT 5, NVDA 15, VWCE 50 and two cash

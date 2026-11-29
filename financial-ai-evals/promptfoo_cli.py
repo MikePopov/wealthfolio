@@ -17,6 +17,7 @@ def main():
     parser.add_argument("command", choices=["eval", "judge", "view"])
     parser.add_argument("--wealthfolio-url", default="http://127.0.0.1:8088")
     parser.add_argument("--wealthfolio-container", help="Verify Docker build identity for live evals")
+    parser.add_argument("--seed-holdings", action="store_true", help="API setup/cleanup on a disposable test server")
     parser.add_argument("--assistant-model")
     parser.add_argument("--judge-model")
     parser.add_argument("--port", type=int, default=15500)
@@ -27,6 +28,8 @@ def main():
         parser.error("judge requires --judge-model")
     if args.wealthfolio_container and args.command != "eval":
         parser.error("--wealthfolio-container applies only to live assistant evals")
+    if args.seed_holdings and (args.command != "eval" or not args.wealthfolio_container):
+        parser.error("--seed-holdings requires eval and --wealthfolio-container")
     cli = ROOT / "promptfoo" / "node_modules" / ".bin" / "promptfoo"
     if not cli.exists():
         parser.error("Install the viewer first: npm --prefix promptfoo ci")
@@ -38,6 +41,9 @@ def main():
            "PROMPTFOO_PYTHON": sys.executable,
            "WF_EVAL_URL": args.wealthfolio_url}
     if args.command in {"eval", "judge"}:
+        env.pop("WF_EVAL_SEED_HOLDINGS", None)
+        if args.seed_holdings:
+            env["WF_EVAL_SEED_HOLDINGS"] = "1"
         env.pop("WF_EVAL_CONTAINER", None)
         if args.wealthfolio_container:
             env["WF_EVAL_CONTAINER"] = args.wealthfolio_container

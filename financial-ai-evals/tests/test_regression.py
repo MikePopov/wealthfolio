@@ -145,7 +145,18 @@ def test_stream_keeps_partial_trace_on_error(monkeypatch, tmp_path):
     opener.open.return_value = io.BytesIO("\n".join(json.dumps(row) for row in data).encode())
     monkeypatch.setattr("wealthfolio_client.build_opener", Mock(return_value=opener))
     path = tmp_path / "trace.ndjson"
+    client = WealthfolioClient("http://localhost:8088")
     with pytest.raises(WealthfolioError) as error:
-        WealthfolioClient("http://localhost:8088").stream_chat({"content": "question"}, path)
+        client.stream_chat({"content": "question"}, path)
     assert "sensitive-provider-message" not in str(error.value)
     assert read_events(path) == data
+    assert client.created_thread_ids == ["test-thread"]
+
+
+def test_api_delete_accepts_empty_no_content_response(monkeypatch):
+    opener = Mock()
+    opener.open.return_value = io.BytesIO(b"")
+    monkeypatch.setattr("wealthfolio_client.build_opener", Mock(return_value=opener))
+    client = WealthfolioClient("http://localhost:18088")
+    assert client.request_json("/api/v1/accounts/test", method="DELETE") is None
+    assert opener.open.call_args.args[0].get_method() == "DELETE"

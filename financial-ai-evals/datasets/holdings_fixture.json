@@ -1,0 +1,19 @@
+{
+  "snapshot_date": "2026-01-10",
+  "account": {
+    "name": "Brokerage Account",
+    "accountType": "SECURITIES",
+    "currency": "EUR",
+    "trackingMode": "HOLDINGS",
+    "isActive": true,
+    "isDefault": false,
+    "isArchived": false
+  },
+  "positions": [
+    {"symbol": "AAPL", "name": "Apple Inc.", "currency": "USD", "quantity": "10", "averageCost": "100"},
+    {"symbol": "MSFT", "name": "Microsoft Corporation", "currency": "USD", "quantity": "5", "averageCost": "100"},
+    {"symbol": "NVDA", "name": "NVIDIA Corporation", "currency": "USD", "quantity": "15", "averageCost": "100"},
+    {"symbol": "VWCE", "name": "Vanguard FTSE All-World UCITS ETF", "currency": "EUR", "quantity": "50", "averageCost": "100"}
+  ],
+  "cash_balances": {"EUR": "12995", "USD": "-6115"}
+}

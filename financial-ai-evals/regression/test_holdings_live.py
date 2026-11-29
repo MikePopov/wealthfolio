@@ -28,7 +28,11 @@ def holdings_run(pytestconfig, judge_client, judge_model):
         pytest.fail("Pass --wealthfolio-url and --assistant-model", pytrace=False)
     case = RegressionCase.model_validate_json((ROOT / "datasets" / "holdings_regression.json").read_text())
     try:
-        return run_regression(
+        execute = run_regression
+        if pytestconfig.getoption("--seed-holdings"):
+            from scenario_fixture import run_seeded_regression
+            execute = run_seeded_regression
+        return execute(
             case, wealthfolio=WealthfolioClient(base_url), assistant_model=model,
             judge_client=judge_client, judge_model=judge_model,
             reports_dir=ROOT / "reports" / "regression",

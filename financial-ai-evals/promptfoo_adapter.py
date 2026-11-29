@@ -43,7 +43,11 @@ def call_api(prompt, options, context):
         # Keep the key in Python memory; never return it to the viewer/config.
         key = os.getenv("OPENAI_API_KEY") or wealthfolio.read_openai_key()
         with OpenAI(api_key=key, timeout=30.0, max_retries=0) as judge:
-            report = run_regression(
+            execute = run_regression
+            if os.getenv("WF_EVAL_SEED_HOLDINGS") == "1":
+                from scenario_fixture import run_seeded_regression
+                execute = run_seeded_regression
+            report = execute(
                 case, wealthfolio=wealthfolio, assistant_model=assistant_model,
                 judge_client=judge, judge_model=judge_model,
                 reports_dir=ROOT / "reports" / "regression",
