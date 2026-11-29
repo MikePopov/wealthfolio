@@ -1,0 +1,77 @@
+"""Promptfoo bridge: reuse the Python scenario and its existing evaluators."""
+
+import os
+from pathlib import Path
+
+from openai import OpenAI
+
+from regression import RegressionCase, run_regression
+from wealthfolio_client import WealthfolioClient
+
+
+ROOT = Path(__file__).resolve().parent
+
+
+def load_case():
+    return RegressionCase.model_validate_json(
+        (ROOT / "datasets" / "holdings_regression.json").read_text()
+    )
+
+
+def create_tests():
+    case = load_case()
+    return [{
+        "description": case.question,
+        "vars": {"question": case.question},
+        "metadata": {
+            "case_id": case.id,
+            "expected_non_cash_holdings": case.ground_truth.non_cash_holdings,
+            "expected_cash_balances": case.ground_truth.cash_balances,
+        },
+    }]
+
+
+def call_api(prompt, options, context):
+    """One fresh assistant response, one judge call, two displayed checks."""
+    try:
+        case = load_case()
+        if prompt != case.question:
+            return {"error": "Prompt differs from the reference scenario"}
+        assistant_model = os.environ["WF_EVAL_ASSISTANT_MODEL"]
+        judge_model = os.environ["WF_EVAL_JUDGE_MODEL"]
+        wealthfolio = WealthfolioClient(os.environ["WF_EVAL_URL"])
+        # Keep the key in Python memory; never return it to the viewer/config.
+        key = os.getenv("OPENAI_API_KEY") or wealthfolio.read_openai_key()
+        with OpenAI(api_key=key, timeout=30.0, max_retries=0) as judge:
+            report = run_regression(
+                case, wealthfolio=wealthfolio, assistant_model=assistant_model,
+                judge_client=judge, judge_model=judge_model,
+                reports_dir=ROOT / "reports" / "regression",
+            )
+        response = {"output": report["answer"], "metadata": report}
+        if report["checks"]["answer_count"]["status"] == "ERROR":
+            response["error"] = "Judge execution error: " + report["checks"]["answer_count"]["error_type"]
+        return response
+    except Exception as exc:
+        # Provider exceptions may contain credentials or request bodies.
+        return {"error": f"Eval execution error: {type(exc).__name__}"}
+
+
+def _check(context, name):
+    check = context["providerResponse"]["metadata"]["checks"][name]
+    if check["status"] == "ERROR":
+        raise RuntimeError("Evaluator execution error: " + check["error_type"])
+    passed = check["status"] == "PASS"
+    reason = check.get("reason") or "; ".join(check.get("errors", []))
+    return {
+        "pass": passed, "score": int(passed),
+        "reason": reason or "Positions, quantities and count metadata match the reference.",
+    }
+
+
+def check_tool_data(output, context):
+    return _check(context, "tool_data")
+
+
+def check_answer(output, context):
+    return _check(context, "answer_count")

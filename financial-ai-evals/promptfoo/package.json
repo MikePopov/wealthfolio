@@ -1,0 +1,7 @@
+{
+  "name": "wealthfolio-evals-viewer",
+  "private": true,
+  "description": "Isolated Promptfoo trial for the existing Python eval pipeline",
+  "engines": { "node": "24.22.2" },
+  "dependencies": { "promptfoo": "0.126.0" }
+}

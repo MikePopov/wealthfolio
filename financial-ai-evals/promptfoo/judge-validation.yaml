@@ -1,0 +1,17 @@
+description: Wealthfolio — judge validation
+sharing: false
+prompts:
+  - label: Judge agreement with human labels
+    raw: |-
+      {{question}}
+
+      Saved assistant answer: {{assistant_response}}
+providers:
+  - id: file://../promptfoo_judge.py
+    label: Holdings count judge
+tests: file://../promptfoo_judge.py:create_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://../promptfoo_judge.py:check_agreement
+      metric: Judge agreement

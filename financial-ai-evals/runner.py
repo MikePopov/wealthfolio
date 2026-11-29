@@ -21,6 +21,7 @@ class GoldenCase(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     id: str = Field(min_length=1)
+    description: str | None = Field(default=None, min_length=1)
     question: str = Field(min_length=1)
     assistant_response: str
     ground_truth: GroundTruth

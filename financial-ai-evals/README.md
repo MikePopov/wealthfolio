@@ -99,20 +99,18 @@ From this directory, after installing `requirements.txt`:
 
 # Live judge validation: three API calls on the current saved examples.
 .venv/bin/python -m pytest evals/ -v --judge-model gpt-6-astra \
-  --wealthfolio-url http://127.0.0.1:8088 \
-  --html=reports/judge_validation.html --self-contained-html
+  --wealthfolio-url http://127.0.0.1:8088
 
 # Run just one case (same model/key options as above).
-.venv/bin/python -m pytest 'evals/test_judge_alignment.py::test_judge_alignment[case-3]' \
+.venv/bin/python -m pytest evals/ -k case-3 \
   -v --judge-model gpt-6-astra --wealthfolio-url http://127.0.0.1:8088
 ```
 
 Each selected case is evaluated once. A passing pytest assertion means the judge
 agreed with the human label, including when both labels are FAIL. API failures
 are fixture setup ERRORs; label disagreements are FAILED assertions.
-The HTML report includes the synthetic case and verdict/reason in each expanded
-row. `reports/judge_validation.json` contains metrics for only the executed cases,
-including separate errors and the selected-dataset hash. These report files are
+`reports/judge_validation.json` contains metrics for only the executed cases,
+including separate errors and the selected-dataset hash. This report is
 overwritten on the next run; the earlier first-run report has a separate name.
 Pytest's exit codes apply to this entry point, rather than the runner CLI codes.
 
@@ -132,14 +130,16 @@ and prevents assistant/judge calls. Use a dedicated synthetic Wealthfolio instan
 ```sh
 .venv/bin/python -m pytest regression/ -v \
   --assistant-model gpt-6-astra --judge-model gpt-6-astra \
-  --wealthfolio-url http://127.0.0.1:8088 \
-  --html=reports/regression.html --self-contained-html
+  --wealthfolio-url http://127.0.0.1:8088
 
 # Run just the final-answer check; it still fetches a fresh assistant response.
-.venv/bin/python -m pytest regression/ -k answer_count -v \
+.venv/bin/python -m pytest regression/ -k should_report_correct_holdings_count -v \
   --assistant-model gpt-6-astra --judge-model gpt-6-astra \
   --wealthfolio-url http://127.0.0.1:8088
 ```
+
+Use Promptfoo for browsing evaluation results (see below). Pytest remains a
+terminal test entry point; it no longer generates or formats HTML reports.
 
 Architecture impact: test code calls the existing web chat endpoint
 `POST /api/v1/ai/chat/stream` with the question and explicit OpenAI model config.
@@ -150,7 +150,11 @@ running web instance, not the Tauri runtime or an automatically rebuilt checkout
 The assistant uses its normal tools and prompt; no expected answer is supplied.
 
 One module-scoped fixture makes one assistant request and one judge request;
-both pytest checks inspect that same run. The existing `evaluate_holdings`
+both explicit tests in `TestPortfolioHoldings` inspect that same run. The shared
+fixture and checks live together in `regression/test_holdings_live.py`, without
+indirect parametrization. The `answer_result` fixture preserves setup ERRORs for
+judge execution failures; a completed judge verdict of FAIL remains a failed test.
+The existing `evaluate_holdings`
 checks structured tool data, while `judge_holdings` checks final message text.
 The judge receives trusted scenario counts, not data copied from the tool.
 A wrong answer is FAILED, not xfail, so the exit code remains nonzero until the
@@ -172,7 +176,6 @@ completion, mixed run IDs and stream errors are execution ERRORs; partial traces
 are retained for diagnosis. No retries are added. An assistant execution error
 also records a sanitized failure in `report.json`; a judge error leaves the tool
 check usable and appears as ERROR only for the answer check.
-`reports/regression.html` is overwritten when that command runs again.
 
 ## Metrics and errors
 
@@ -214,6 +217,70 @@ also checks `originalCount` and `truncated` for this complete-portfolio scenario
 The saved bug trace intentionally fails this metadata check; keep it unchanged
 as regression evidence. Valuations and the assistant's answer remain outside
 this deterministic check.
+
+## View evaluation results with Promptfoo
+
+Promptfoo is the results viewer; Python and pytest remain in use. Promptfoo 0.126.0 is pinned in a
+standalone `promptfoo/package.json` and lockfile; it does not change the app's
+workspace dependencies. Use the repository's Node version (`.node-version`).
+
+```sh
+npm --prefix promptfoo ci
+
+.venv/bin/python promptfoo_cli.py eval \
+  --assistant-model gpt-6-astra --judge-model gpt-6-astra \
+  --wealthfolio-url http://127.0.0.1:8088
+
+# Separately validate the judge against the existing human-labeled answers.
+.venv/bin/python promptfoo_cli.py judge --judge-model gpt-6-astra \
+  --wealthfolio-url http://127.0.0.1:8088
+
+.venv/bin/python promptfoo_cli.py view
+```
+
+Open **http://127.0.0.1:15500**. Stop the viewer with Ctrl+C. `--port` changes
+the viewer port. Select the `Wealthfolio — holdings count` eval, then open its
+answer cell to see the two assertion results and their reasons. Provider response
+metadata contains the original regression report, including trace path, models,
+case/prompt hashes and thread/run IDs.
+
+Architecture impact: the Python provider calls the existing `run_regression`
+once; both Promptfoo assertions read its completed checks without extra model
+calls. The question and expected counts come from the existing dataset. The
+assistant endpoint, judge prompt, portfolio precondition and quality criteria
+are unchanged. A judge execution error is a provider ERROR; a wrong answer is a
+failed assertion. Each live eval still creates a new retained chat. No holdings
+are seeded or deleted, and no application rebuild is needed.
+
+Promptfoo storage is under ignored `reports/promptfoo/`, with an export at
+`latest.json`; original regression reports and traces retain their unique run
+directories. Sharing and telemetry/update checks are disabled. The API key stays
+in Python memory using the existing environment/SecretStore lookup. The viewer
+uses a small Node preload to bind only to `127.0.0.1`, because the pinned CLI's
+`view` command has no host option. Dependencies are not patched. Validate the
+listener again when upgrading Promptfoo.
+
+Caching is disabled and concurrency is one so a rerun gets a fresh response.
+The trial does not populate Promptfoo token/cost accounting; displayed zeros
+must not be interpreted as zero API usage.
+
+The separate `Wealthfolio — judge validation` suite uses the same three examples
+in `datasets/holdings_examples.json` and the existing `runner.run_cases` function.
+An optional `description` names the behavior tested by each example in the viewer;
+it is display metadata and is not sent to the judge.
+It calls only the judge, not Wealthfolio chat. Without `OPENAI_API_KEY`, the local
+SecretStore API is still used to read the existing key. Human labels are visible
+as reference variables but are never included in the prompt sent to the model.
+The `Judge agreement` assertion compares the verdict with the human label in
+Python; a correct FAIL verdict therefore produces a passing test.
+
+Each judge-validation invocation saves a unique directory under
+`reports/judge_validation/`: `promptfoo.json` is the full viewer export and
+`report.json` contains the existing precision/recall/confusion-matrix metrics,
+execution error count, model and prompt/dataset hashes. Errors stay separate
+from disagreements and remain included in the run totals. Three examples are
+only an initial sanity check, not evidence of broad judge reliability. The
+existing pytest judge-validation entry point is unchanged.
 
 ## Holdings count fix: impact and verification
 

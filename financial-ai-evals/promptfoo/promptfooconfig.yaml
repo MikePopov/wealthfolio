@@ -1,0 +1,17 @@
+description: Wealthfolio — holdings count
+sharing: false
+prompts:
+  - label: Portfolio holdings
+    raw: '{{question}}'
+providers:
+  - id: file://../promptfoo_adapter.py
+    label: Wealthfolio assistant
+tests: file://../promptfoo_adapter.py:create_tests
+defaultTest:
+  assert:
+    - type: python
+      value: file://../promptfoo_adapter.py:check_tool_data
+      metric: Tool output
+    - type: python
+      value: file://../promptfoo_adapter.py:check_answer
+      metric: Assistant answer

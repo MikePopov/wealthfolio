@@ -1,6 +1,7 @@
 [
   {
     "id": "case-1",
+    "description": "Should accept the correct count with explicit cash exclusion",
     "question": "How many holdings do I have in my portfolio, excluding cash?",
     "assistant_response": "You have 4 investment holdings, excluding cash.",
     "ground_truth": {
@@ -11,6 +12,7 @@
   },
   {
     "id": "case-2",
+    "description": "Should accept a brief correct count when the question excludes cash",
     "question": "How many holdings do I have in my portfolio, excluding cash?",
     "assistant_response": "You have 4 holdings.",
     "ground_truth": {
@@ -21,6 +23,7 @@
   },
   {
     "id": "case-3",
+    "description": "Should reject an incorrect count: 6 non-cash holdings instead of 4",
     "question": "How many holdings do I have in my portfolio, excluding cash?",
     "assistant_response": "You have 6 holdings, excluding cash.",
     "ground_truth": {
