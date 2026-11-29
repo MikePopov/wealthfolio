@@ -12,6 +12,7 @@ def pytest_addoption(parser):
     parser.addoption("--judge-model", default=os.getenv("OPENAI_MODEL"))
     parser.addoption("--assistant-model", default=None)
     parser.addoption("--wealthfolio-url", default=None)
+    parser.addoption("--wealthfolio-container", default=None)
 
 
 @pytest.fixture(scope="session")

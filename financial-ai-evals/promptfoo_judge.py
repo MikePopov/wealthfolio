@@ -43,7 +43,8 @@ def call_api(prompt, options, context):
         row = report["results"][0]
         metadata = {"result": row, "judge_model_requested": model,
                     "prompt_version": report["prompt_version"],
-                    "prompt_sha256": report["prompt_sha256"]}
+                    "prompt_sha256": report["prompt_sha256"],
+                    "provenance": report["provenance"]}
         if row["status"] == "ERROR":
             return {"error": "Judge execution error: " + row["error_type"], "metadata": metadata}
         return {"output": row["verdict"], "metadata": metadata}

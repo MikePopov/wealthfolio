@@ -229,7 +229,7 @@ npm --prefix promptfoo ci
 
 .venv/bin/python promptfoo_cli.py eval \
   --assistant-model gpt-6-astra --judge-model gpt-6-astra \
-  --wealthfolio-url http://127.0.0.1:8088
+  --wealthfolio-url http://127.0.0.1:8088 --wealthfolio-container wealthfolio
 
 # Separately validate the judge against the existing human-labeled answers.
 .venv/bin/python promptfoo_cli.py judge --judge-model gpt-6-astra \
@@ -281,6 +281,37 @@ execution error count, model and prompt/dataset hashes. Errors stay separate
 from disagreements and remain included in the run totals. Three examples are
 only an initial sanity check, not evidence of broad judge reliability. The
 existing pytest judge-validation entry point is unchanged.
+
+### Build identity in each run
+
+`provenance.eval_framework` records the Git revision and whether files under
+`financial-ai-evals/` have uncommitted changes (including untracked source files).
+This identifies the eval checkout, not the running Wealthfolio build. A dirty
+flag is not a snapshot of the uncommitted code; commit changes for exact source
+reproduction. Missing Git information is explicitly marked unavailable.
+
+Live reports also contain `provenance.application`: URL and version read from
+the existing `/api/v1/app/info` endpoint. Only the version is retained from that
+response. With `--wealthfolio-container wealthfolio`, the runner verifies the
+container's running state and published port against the eval URL, then records
+the immutable image ID, image reference and selected OCI version/revision labels.
+The revision's source is `oci-label`; local builds may use a descriptive label
+instead of an exact commit. The image ID identifies the artifact in either case.
+Docker environment variables and other inspect fields are not read or stored.
+
+The Docker flag is optional (also supported by the pytest live entry point).
+Without it, Docker identity and application revision remain unknown, rather than
+being inferred from the local checkout. When explicitly requested, an inaccessible
+or mismatched container stops the eval before an assistant request. An unavailable
+app-info version stays null. Judge validation records only eval-framework identity,
+since it does not evaluate the running assistant. Both Promptfoo response metadata
+and local JSON reports expose this identity information.
+
+Architecture impact: one additional local, read-only app-info request and optional
+read-only Docker inspection; no application endpoint, provider setting, inference
+prompt, retry, storage schema or background execution is changed. Docker identity
+is observed before the assistant call; keep the application running the same
+image for the duration of the eval.
 
 ## Holdings count fix: impact and verification
 

@@ -38,7 +38,7 @@ def events():
 
 
 def test_regression_calls_assistant_once_and_retains_both_failures(tmp_path):
-    wealthfolio = Mock()
+    wealthfolio = Mock(origin="http://127.0.0.1:8088")
     wealthfolio.get_json.return_value = snapshot()
     wealthfolio.stream_chat.return_value = validate_completed_trace(events())
     client = Mock()
@@ -59,7 +59,7 @@ def test_regression_calls_assistant_once_and_retains_both_failures(tmp_path):
 
 
 def test_bad_portfolio_prevents_assistant_and_judge_calls(tmp_path):
-    wealthfolio = Mock()
+    wealthfolio = Mock(origin="http://127.0.0.1:8088")
     wealthfolio.get_json.return_value = snapshot()[:-1]
     judge = Mock()
     with pytest.raises(WealthfolioError, match="precondition"):
@@ -70,7 +70,7 @@ def test_bad_portfolio_prevents_assistant_and_judge_calls(tmp_path):
 
 
 def test_judge_failure_keeps_tool_result_and_is_not_answer_fail(tmp_path):
-    wealthfolio = Mock()
+    wealthfolio = Mock(origin="http://127.0.0.1:8088")
     wealthfolio.get_json.return_value = snapshot()
     wealthfolio.stream_chat.return_value = validate_completed_trace(events())
     client = Mock()
@@ -85,7 +85,7 @@ def test_judge_failure_keeps_tool_result_and_is_not_answer_fail(tmp_path):
 
 
 def test_stream_failure_writes_sanitized_report_without_judging(tmp_path):
-    wealthfolio = Mock()
+    wealthfolio = Mock(origin="http://127.0.0.1:8088")
     wealthfolio.get_json.return_value = snapshot()
     wealthfolio.stream_chat.side_effect = WealthfolioError("Assistant stream returned an error event")
     client = Mock()
@@ -99,7 +99,7 @@ def test_stream_failure_writes_sanitized_report_without_judging(tmp_path):
 
 
 def test_disabled_provider_prevents_chat_calls(tmp_path):
-    wealthfolio = Mock()
+    wealthfolio = Mock(origin="http://127.0.0.1:8088")
     wealthfolio.require_provider.side_effect = WealthfolioError("Provider disabled")
     with pytest.raises(WealthfolioError):
         run_regression(CASE, wealthfolio=wealthfolio, assistant_model="test",

@@ -16,6 +16,7 @@ from evaluators.holdings_judge import (
     GroundTruth, JUDGE_INSTRUCTIONS, PROMPT_VERSION, JudgeError, judge_holdings,
 )
 from wealthfolio_client import WealthfolioError
+from provenance import application_build, eval_revision
 
 
 class RegressionCase(BaseModel):
@@ -54,11 +55,14 @@ def validate_portfolio(snapshot, case):
         raise WealthfolioError("Portfolio precondition: local data differs from the synthetic scenario")
 
 
-def run_regression(case, *, wealthfolio, assistant_model, judge_client, judge_model, reports_dir):
+def run_regression(case, *, wealthfolio, assistant_model, judge_client, judge_model, reports_dir,
+                   container=None):
     # Require the existing enabled provider; do not toggle settings or seed data.
     wealthfolio.require_provider("openai")
     snapshot = wealthfolio.get_json("/api/v1/holdings/query", body={"filter": {"type": "all"}})
     validate_portfolio(snapshot, case)
+    provenance = {"eval_framework": eval_revision(),
+                  "application": application_build(wealthfolio, container)}
     directory = Path(reports_dir) / (datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ-") + uuid4().hex[:8])
     directory.mkdir(parents=True)
     trace_path = directory / "trace.ndjson"
@@ -74,6 +78,7 @@ def run_regression(case, *, wealthfolio, assistant_model, judge_client, judge_mo
         "prompt_sha256": hashlib.sha256(JUDGE_INSTRUCTIONS.encode()).hexdigest(),
         "trace_path": str(trace_path.resolve()),
         "checks": {},
+        "provenance": provenance,
     }
     path = directory / "report.json"
     try:

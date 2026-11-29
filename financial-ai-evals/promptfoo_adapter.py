@@ -47,6 +47,7 @@ def call_api(prompt, options, context):
                 case, wealthfolio=wealthfolio, assistant_model=assistant_model,
                 judge_client=judge, judge_model=judge_model,
                 reports_dir=ROOT / "reports" / "regression",
+                container=os.getenv("WF_EVAL_CONTAINER"),
             )
         response = {"output": report["answer"], "metadata": report}
         if report["checks"]["answer_count"]["status"] == "ERROR":

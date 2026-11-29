@@ -15,6 +15,7 @@ from evaluators.holdings_judge import (
     GroundTruth, JUDGE_INSTRUCTIONS, PROMPT_VERSION, JudgeError, judge_holdings,
 )
 from metrics import calculate_metrics
+from provenance import eval_revision
 
 
 class GoldenCase(BaseModel):
@@ -72,6 +73,7 @@ def build_report(results: list[dict], *, model: str) -> dict:
         "errors": len(results) - len(pairs),
         "metrics": calculate_metrics(pairs),
         "results": results,
+        "provenance": {"eval_framework": eval_revision()},
     }
 
 

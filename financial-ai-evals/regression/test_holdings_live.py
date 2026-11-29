@@ -32,6 +32,7 @@ def holdings_run(pytestconfig, judge_client, judge_model):
             case, wealthfolio=WealthfolioClient(base_url), assistant_model=model,
             judge_client=judge_client, judge_model=judge_model,
             reports_dir=ROOT / "reports" / "regression",
+            container=pytestconfig.getoption("--wealthfolio-container"),
         )
     except WealthfolioError as exc:
         pytest.fail(str(exc), pytrace=False)

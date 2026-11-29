@@ -16,6 +16,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["eval", "judge", "view"])
     parser.add_argument("--wealthfolio-url", default="http://127.0.0.1:8088")
+    parser.add_argument("--wealthfolio-container", help="Verify Docker build identity for live evals")
     parser.add_argument("--assistant-model")
     parser.add_argument("--judge-model")
     parser.add_argument("--port", type=int, default=15500)
@@ -24,6 +25,8 @@ def main():
         parser.error("eval requires --assistant-model and --judge-model")
     if args.command == "judge" and not args.judge_model:
         parser.error("judge requires --judge-model")
+    if args.wealthfolio_container and args.command != "eval":
+        parser.error("--wealthfolio-container applies only to live assistant evals")
     cli = ROOT / "promptfoo" / "node_modules" / ".bin" / "promptfoo"
     if not cli.exists():
         parser.error("Install the viewer first: npm --prefix promptfoo ci")
@@ -35,6 +38,9 @@ def main():
            "PROMPTFOO_PYTHON": sys.executable,
            "WF_EVAL_URL": args.wealthfolio_url}
     if args.command in {"eval", "judge"}:
+        env.pop("WF_EVAL_CONTAINER", None)
+        if args.wealthfolio_container:
+            env["WF_EVAL_CONTAINER"] = args.wealthfolio_container
         env["WF_EVAL_JUDGE_MODEL"] = args.judge_model
         if args.command == "eval":
             env["WF_EVAL_ASSISTANT_MODEL"] = args.assistant_model
