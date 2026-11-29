@@ -33,29 +33,34 @@ def start(args):
         "WEALTHFOLIO_E2E": "1", "WEALTHFOLIO_FIXTURE_DIR": "/fixtures",
         "WEALTHFOLIO_FIXTURE_AS_OF": "2026-05-12", "RUST_LOG": "error",
     }
-    docker("run", "-d", "--name", args.container,
+    container_id = docker("run", "-d", "--name", args.container,
            "--label", TEST_SERVER_LABEL + "=true", "--read-only",
            "--tmpfs", "/data:rw,uid=1000,gid=1000,mode=0700", "--tmpfs", "/tmp:size=64M",
            "--security-opt", "no-new-privileges:true", "--env-file", "/dev/stdin",
            "--mount", f"type=bind,source={fixture_path},target=/fixtures,readonly",
            "-p", f"127.0.0.1:{args.port}:8088", args.image,
            input="\n".join(f"{key}={value}" for key, value in environment.items()) + "\n")
-    client = WealthfolioClient(f"http://127.0.0.1:{args.port}")
-    wait_until(lambda: isinstance(client.get_json("/api/v1/settings"), dict),
-               description="the test server", timeout=60)
-    client.request_json("/api/v1/settings", method="PUT", body={
-        "language": "en", "baseCurrency": "EUR", "timezone": "UTC", "theme": "light",
-        "onboardingCompleted": True, "autoUpdateCheckEnabled": False,
-    })
-    client.request_json("/api/v1/exchange-rates", method="POST", body={
-        "fromCurrency": "USD", "toCurrency": "EUR", "rate": 0.9, "source": "MANUAL",
-    })
-    client.request_json("/api/v1/secrets", method="POST", body={"secretKey": OPENAI_SECRET_KEY, "secret": key})
-    client.request_json("/api/v1/ai/providers/settings", method="PUT",
-                        body={"providerId": "openai", "enabled": True})
-    client.require_provider("openai")
-    print(f"Test server ready: {client.origin} (container {args.container})")
-    print("Encrypted disposable data stays in memory; keep this server running across scenarios.")
+    try:
+        client = WealthfolioClient(f"http://127.0.0.1:{args.port}")
+        wait_until(lambda: isinstance(client.get_json("/api/v1/settings"), dict),
+                   description="the test server", timeout=60)
+        client.request_json("/api/v1/settings", method="PUT", body={
+            "language": "en", "baseCurrency": "EUR", "timezone": "UTC", "theme": "light",
+            "onboardingCompleted": True, "autoUpdateCheckEnabled": False,
+        })
+        client.request_json("/api/v1/exchange-rates", method="POST", body={
+            "fromCurrency": "USD", "toCurrency": "EUR", "rate": 0.9, "source": "MANUAL",
+        })
+        client.request_json("/api/v1/secrets", method="POST", body={"secretKey": OPENAI_SECRET_KEY, "secret": key})
+        client.request_json("/api/v1/ai/providers/settings", method="PUT",
+                            body={"providerId": "openai", "enabled": True})
+        client.require_provider("openai")
+        print(f"Test server ready: {client.origin} (container {args.container})")
+        print("Encrypted disposable data stays in memory; keep this server running across scenarios.")
+    except Exception:
+        docker("rm", "-f", container_id)
+        raise
+
 
 
 def main():

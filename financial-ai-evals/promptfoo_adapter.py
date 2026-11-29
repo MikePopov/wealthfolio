@@ -54,8 +54,6 @@ def call_api(prompt, options, context):
                 container=os.getenv("WF_EVAL_CONTAINER"),
             )
         response = {"output": report["answer"], "metadata": report}
-        if report["checks"]["answer_count"]["status"] == "ERROR":
-            response["error"] = "Judge execution error: " + report["checks"]["answer_count"]["error_type"]
         return response
     except Exception as exc:
         # Provider exceptions may contain credentials or request bodies.

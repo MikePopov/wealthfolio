@@ -50,11 +50,15 @@ def test_quality_failure_stays_a_failed_assertion(bridge):
     assert result == {"pass": False, "score": 0, "reason": "Wrong count"}
 
 
-def test_judge_execution_failure_is_provider_error_not_quality_fail(bridge):
+def test_judge_execution_failure_preserves_independent_tool_check(bridge):
     _, run = bridge
     run.return_value["checks"]["answer_count"] = {"status": "ERROR", "error_type": "JudgeError"}
     response = adapter.call_api(adapter.load_case().question, {}, {})
-    assert response["error"] == "Judge execution error: JudgeError"
+    assert "error" not in response
+    context = {"providerResponse": response}
+    assert adapter.check_tool_data(response["output"], context)["pass"]
+    with pytest.raises(RuntimeError, match="JudgeError"):
+        adapter.check_answer(response["output"], context)
     assert response["metadata"]["checks"]["tool_data"]["status"] == "PASS"
 
 

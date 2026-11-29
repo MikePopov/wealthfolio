@@ -43,10 +43,10 @@ def application_build(wealthfolio, container=None):
         state = json.loads(_output(["docker", "inspect", "--format", template, container]))
         target = urlsplit(wealthfolio.origin)
         bindings = [binding for port, group in (state["ports"] or {}).items()
-                    if port.endswith("/tcp") for binding in (group or [])]
+                    if port == "8088/tcp" for binding in (group or [])]
         if not state["running"] or not any(
             binding["HostPort"] == str(target.port or 80)
-            and binding["HostIp"] in {"localhost", "127.0.0.1", "::1", "0.0.0.0", "::"}
+            and binding["HostIp"] in ({"127.0.0.1", "0.0.0.0"} if target.hostname in {"127.0.0.1", "localhost"} else {"::1", "::"})
             for binding in bindings
         ):
             raise WealthfolioError("Container is not running on the eval URL's published port")

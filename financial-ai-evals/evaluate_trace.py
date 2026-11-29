@@ -33,7 +33,7 @@ def get_holdings_result(events: list[dict]) -> dict:
         if event.get("type") == "toolCall"
         and event.get("toolCall", {}).get("name") == "get_holdings"
     }
-    for event in events:
+    for event in reversed(events):
         if event.get("type") != "toolResult":
             continue
         result = event.get("result", {})

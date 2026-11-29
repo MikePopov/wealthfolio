@@ -74,3 +74,12 @@ def test_docker_error_does_not_expose_process_output(monkeypatch):
     with pytest.raises(WealthfolioError) as error:
         provenance.application_build(client, "wealthfolio")
     assert "private-error" not in str(error.value)
+
+
+def test_ipv6_container_does_not_authorize_ipv4_target(monkeypatch):
+    client = Mock(origin="http://127.0.0.1:18088")
+    monkeypatch.setattr(provenance, "_output", Mock(return_value=json.dumps({
+        "running": True, "ports": {"8088/tcp": [{"HostIp": "::1", "HostPort": "18088"}]},
+    })))
+    with pytest.raises(WealthfolioError, match="published port"):
+        provenance.application_build(client, "test")

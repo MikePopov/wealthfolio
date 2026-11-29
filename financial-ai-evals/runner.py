@@ -1,9 +1,7 @@
 """Run the holdings judge against a labeled JSON dataset and write a report."""
 
-import argparse
 import hashlib
 import json
-import os
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
@@ -75,38 +73,3 @@ def build_report(results: list[dict], *, model: str) -> dict:
         "results": results,
         "provenance": {"eval_framework": eval_revision()},
     }
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("dataset", type=Path)
-    parser.add_argument("--model", default=os.getenv("OPENAI_MODEL"))
-    parser.add_argument("--report", type=Path, default=Path("reports/holdings_judge.json"))
-    args = parser.parse_args()
-    try:
-        cases = load_cases(args.dataset)
-    except (OSError, ValueError) as exc:
-        parser.error(f"Invalid dataset: {exc}")
-    if not os.getenv("OPENAI_API_KEY"):
-        parser.error("Set OPENAI_API_KEY in the environment (not in source code)")
-    if not args.model:
-        parser.error("Specify --model or set OPENAI_MODEL")
-
-    # Explicit bounded API calls; no extra runner-level retry mechanism.
-    with OpenAI(timeout=30.0, max_retries=0) as client:
-        report = run_cases(cases, client=client, model=args.model)
-    report["dataset_sha256"] = hashlib.sha256(
-        json.dumps([case.model_dump() for case in cases], sort_keys=True).encode()
-    ).hexdigest()
-    args.report.parent.mkdir(parents=True, exist_ok=True)
-    args.report.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print(json.dumps({"total": report["total"], "errors": report["errors"],
-                      "metrics": report["metrics"]}, indent=2))
-    print(f"Report: {args.report}")
-    if report["errors"]:
-        return 2
-    return 1 if any(not row["agrees_with_human"] for row in report["results"]) else 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

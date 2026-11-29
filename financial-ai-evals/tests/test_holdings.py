@@ -61,3 +61,19 @@ def test_saved_bug_trace_fails_metadata_check():
     result = evaluate_holdings_output(EXPECTED, get_holdings_result(read_events(path)))
     assert result["passed"] is False
     assert any("originalCount" in error for error in result["errors"])
+
+
+@pytest.mark.parametrize("first_success,last_quantity,passed", [
+    (True, 6, False),
+    (False, 10, True),
+])
+def test_last_holdings_attempt_is_evaluated(first_success, last_quantity, passed):
+    from evaluate_trace import get_holdings_result
+    events = []
+    for call_id, success, quantity in [("first", first_success, 10), ("last", True, last_quantity)]:
+        events.extend([
+            {"type": "toolCall", "toolCall": {"id": call_id, "name": "get_holdings"}},
+            {"type": "toolResult", "result": {"toolCallId": call_id, "success": success,
+             "data": {"holdings": [holding("AAPL", quantity)]}}},
+        ])
+    assert evaluate_holdings_output({"AAPL": 10}, get_holdings_result(events))["passed"] is passed

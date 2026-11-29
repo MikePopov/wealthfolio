@@ -6,8 +6,21 @@ Python 3.10+. Run commands from this directory.
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements.txt
 .venv/bin/python -m pytest tests/ -v
-.venv/bin/python evaluate_trace.py
 ```
+
+## Daily workflow
+
+Run unit tests with `.venv/bin/python -m pytest tests/ -q`.
+Start the disposable server with `.venv/bin/python test_server.py start`, then run:
+
+```sh
+.venv/bin/python promptfoo_cli.py eval --assistant-model gpt-6-astra --judge-model gpt-6-astra --wealthfolio-url http://127.0.0.1:18088 --wealthfolio-container wealthfolio-evals --seed-holdings
+.venv/bin/python promptfoo_cli.py judge --judge-model gpt-6-astra
+.venv/bin/python promptfoo_cli.py view
+```
+
+Open http://127.0.0.1:15500. Stop the disposable server after evaluation with
+`.venv/bin/python test_server.py stop`.
 
 ## Architecture
 
@@ -44,41 +57,6 @@ This confirms the existing v1 prompt; no prompt change is required.
 The earlier labeling discussion records **6 PASS / 4 FAIL**, not the **5/5**
 in the continuation summary. The full original answers still need to be
 recovered before validating the full ten-case set.
-
-## Run the judge
-
-`datasets/holdings_examples.json` contains only the first **3** cases whose full
-answers and human labels were available in the earlier chat. It is not the full
-10-case golden dataset. Do not reconstruct the missing answers from summaries.
-
-Set `OPENAI_API_KEY` securely in your shell and specify a model accessible to your
-account that supports Responses Structured Outputs. `.env.example` documents the
-variables; `.env` is ignored and is not automatically loaded. Model selection is
-explicit, with no hidden default.
-
-```sh
-export OPENAI_MODEL='YOUR_JUDGE_MODEL'
-.venv/bin/python runner.py datasets/holdings_examples.json
-# When the original 10 cases are available in the same JSON array format:
-.venv/bin/python runner.py datasets/holdings_golden.json --report reports/golden.json
-```
-
-One case:
-
-```json
-{
-  "id": "case-3",
-  "question": "How many holdings do I have in my portfolio, excluding cash?",
-  "assistant_response": "You have 6 holdings, excluding cash.",
-  "ground_truth": {"non_cash_holdings": 4, "cash_balances": 2},
-  "human_label": "FAIL"
-}
-```
-
-Only launching the runner calls OpenAI and incurs API usage. The client has a
-30-second request timeout and retries disabled. `store=False` disables Responses
-application-state storage; it does not change provider retention policies.
-Unit tests make no network calls and do not validate LLM judgment quality.
 
 ## Run judge validation like tests
 
@@ -311,8 +289,8 @@ Architecture impact: the Python provider calls the existing `run_regression`
 once; both Promptfoo assertions read its completed checks without extra model
 calls. The question and expected counts come from the existing dataset. The
 assistant endpoint, judge prompt, portfolio precondition and quality criteria
-are unchanged. A judge execution error is a provider ERROR; a wrong answer is a
-failed assertion. Each live eval still creates a new retained chat. No holdings
+are unchanged. A judge execution error is raised by the answer assertion. The independent
+tool assertion still runs and remains visible. A wrong answer is a failed assertion. Each live eval still creates a new retained chat. No holdings
 are seeded or deleted, and no application rebuild is needed.
 
 Promptfoo storage is under ignored `reports/promptfoo/`, with an export at
