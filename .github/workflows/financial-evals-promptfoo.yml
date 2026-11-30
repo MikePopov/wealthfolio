@@ -1,0 +1,43 @@
+name: Publish Promptfoo reports
+
+on:
+  workflow_run:
+    workflows: ["Financial live evals"]
+    types: [completed]
+    branches: [evals-ci-demo]
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: Completed Financial live evals run ID
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: financial-evals-promptfoo
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'MikePopov/wealthfolio'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download completed eval artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}
+        run: |
+          [[ "$RUN_ID" =~ ^[0-9]+$ ]] || exit 1
+          gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status --jq 'select(.workflowName == "Financial live evals" and .status == "completed") | .workflowName' | grep -q .
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir downloaded
+      - name: Upload to Promptfoo viewer
+        env:
+          PROMPTFOO_REPORT_URL: https://evals.165.232.116.140.sslip.io
+          PROMPTFOO_REPORT_USER: evals
+          PROMPTFOO_REPORT_PASSWORD: ${{ secrets.PROMPTFOO_REPORT_PASSWORD }}
+        run: python3 .github/scripts/upload_promptfoo.py --reports downloaded

@@ -474,19 +474,10 @@ and tool evidence before attributing it to the count defect.
 
 ## Hosted reports
 
-Public reports on synthetic data are available at
-https://mikepopov.github.io/wealthfolio/.
-
-The publication workflow runs after each completed Financial live evals run,
-including failures. It downloads the saved artifact, imports its JSON exports
-into a temporary Promptfoo database and uses the pinned CLI's native HTML export.
-The gh-pages branch preserves previous reports and the run index. Publication
-does not rerun inference. Only explicitly generated HTML and the index are
-published. Raw artifacts remain attached to their GitHub Actions run.
-
-Use the publication workflow's manual run_id input to publish an existing run.
-
-The full authenticated Promptfoo viewer is hosted at
+The full authenticated Promptfoo viewer is available at
 https://evals.165.232.116.140.sslip.io/.
-The publication workflow uploads reports there and links them in its Job Summary.
+
+The Publish Promptfoo reports workflow uploads saved JSON exports after each
+completed live eval run, including failed evals. It also supports manual
+publication using a completed run_id. Links appear in its Job Summary.
 Deployment details are in deploy/README.md.

@@ -12,7 +12,7 @@ if reports:
     lines.extend([f"Pipeline **{summary['status']}**", "", "| Stage | Result |", "| --- | --- |"])
     lines.extend(f"| {name} | {row['status']} |" for name, row in summary["stages"].items())
     lines.extend(["", "Download the workflow artifact for JSON reports and original traces.",
-                  "Hosted reports and run history: https://mikepopov.github.io/wealthfolio/"])
+                  "Promptfoo viewer: https://evals.165.232.116.140.sslip.io/"])
 else:
     lines.append("The pipeline did not produce a summary. Check setup and build logs.")
 with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a") as output:
