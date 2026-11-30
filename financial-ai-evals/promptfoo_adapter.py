@@ -19,7 +19,7 @@ def load_case(filename="holdings_regression.json"):
 
 
 def create_tests():
-    return [{
+    tests = [{
         "description": case.question,
         "vars": {"question": case.question},
         "metadata": {
@@ -28,6 +28,15 @@ def create_tests():
             "expected_cash_balances": case.ground_truth.cash_balances,
         },
     } for case in [load_case(), load_case("cash_regression.json")]]
+    tests.append({
+        "description": "Portfolio counts in one conversation",
+        "vars": {"question": "Portfolio counts in one conversation"},
+        "metadata": {"case_id": "portfolio-count-dialogue"},
+        "assert": [{"type": "python", "value": f"file://../promptfoo_adapter.py:check_step_{i}",
+                    "metric": f"Dialogue step {i}"} for i in range(1, 4)],
+    })
+    return tests
+
 
 
 def call_api(prompt, options, context):
@@ -35,7 +44,8 @@ def call_api(prompt, options, context):
     try:
         case = next((case for case in [load_case(), load_case("cash_regression.json")]
                      if case.question == prompt), load_case())
-        if prompt != case.question:
+        dialogue = prompt == "Portfolio counts in one conversation"
+        if prompt != case.question and not dialogue:
             return {"error": "Prompt differs from the reference scenario"}
         assistant_model = os.environ["WF_EVAL_ASSISTANT_MODEL"]
         judge_model = os.environ["WF_EVAL_JUDGE_MODEL"]
@@ -44,7 +54,10 @@ def call_api(prompt, options, context):
         key = os.getenv("OPENAI_API_KEY") or wealthfolio.read_openai_key()
         with OpenAI(api_key=key, timeout=30.0, max_retries=0) as judge:
             execute = run_regression
-            if os.getenv("WF_EVAL_SEED_HOLDINGS") == "1":
+            if dialogue:
+                from dialogue import run_dialogue
+                execute = run_dialogue
+            elif os.getenv("WF_EVAL_SEED_HOLDINGS") == "1":
                 from scenario_fixture import run_seeded_regression
                 execute = run_seeded_regression
             report = execute(
@@ -78,3 +91,25 @@ def check_tool_data(output, context):
 
 def check_answer(output, context):
     return _check(context, "answer_count")
+
+
+def _step(context, index):
+    step = context["providerResponse"]["metadata"]["steps"][index]
+    status = step["status"]
+    reason = step.get("reason") or step.get("error_type") or "; ".join(
+        check.get("reason") or "; ".join(check.get("errors", []))
+        for check in step["checks"].values())
+    return {"pass": status == "PASS", "score": int(status == "PASS"),
+            "reason": f"Step {index + 1} {status}. {reason}"}
+
+
+def check_step_1(output, context):
+    return _step(context, 0)
+
+
+def check_step_2(output, context):
+    return _step(context, 1)
+
+
+def check_step_3(output, context):
+    return _step(context, 2)

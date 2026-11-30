@@ -57,6 +57,7 @@ def judge_holdings(
     client: OpenAI,
     model: str,
     instructions: str = JUDGE_INSTRUCTIONS,
+    history: list | None = None,
 ) -> JudgeResult:
     """Evaluate one response. API errors propagate to the calling runner.
 
@@ -71,6 +72,7 @@ def judge_holdings(
                 "question": question,
                 "assistant_response": assistant_response,
                 "ground_truth": ground_truth.model_dump(),
+                **({"history": history} if history is not None else {}),
             },
             ensure_ascii=False,
         ),

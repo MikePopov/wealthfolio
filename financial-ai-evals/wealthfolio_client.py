@@ -66,8 +66,6 @@ class WealthfolioClient:
 
     def stream_chat(self, request_body, trace_path: Path):
         """Create a new chat and save its NDJSON events, including partial failures."""
-        if "threadId" in request_body:
-            raise WealthfolioError("Regression requests must create a fresh thread")
         request = Request(
             self.origin + "/api/v1/ai/chat/stream",
             data=json.dumps(request_body).encode(),
@@ -89,12 +87,15 @@ class WealthfolioClient:
                         events.append(event)
                         if len(events) == 1 and event["type"] == "system":
                             thread_id = event.get("threadId")
-                            if isinstance(thread_id, str) and thread_id:
+                            if isinstance(thread_id, str) and thread_id and thread_id not in self.created_thread_ids:
                                 self.created_thread_ids.append(thread_id)
                         if event["type"] == "error":
                             raise WealthfolioError("Assistant stream returned an error event")
                         if event["type"] == "done":
-                            return validate_completed_trace(events)
+                            run = validate_completed_trace(events)
+                            if request_body.get("threadId", run["thread_id"]) != run["thread_id"]:
+                                raise WealthfolioError("Response thread differs from requested thread")
+                            return run
         except WealthfolioError:
             raise
         except Exception as exc:

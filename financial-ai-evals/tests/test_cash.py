@@ -18,7 +18,7 @@ def test_cash_requires_both_native_balances_including_negative(balances, passed)
 
 
 def test_promptfoo_discovers_both_scenarios():
-    assert [case["metadata"]["case_id"] for case in create_tests()] == ["holdings-count", "cash-count"]
+    assert [case["metadata"]["case_id"] for case in create_tests()] == ["holdings-count", "cash-count", "portfolio-count-dialogue"]
 
 
 def test_cash_validation_uses_cash_rubric_without_human_label(monkeypatch):

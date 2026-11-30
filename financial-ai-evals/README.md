@@ -24,7 +24,7 @@ Open http://127.0.0.1:15500. Stop the disposable server after evaluation with
 
 ## Live scenarios
 
-The Promptfoo eval command runs two sequential scenarios with the same API fixture.
+The Promptfoo eval command runs three sequential scenarios with the same API fixture.
 Each scenario creates and removes its own portfolio and chat.
 
 - Holdings count checks four investment positions and their quantities.
@@ -35,6 +35,23 @@ Each scenario creates and removes its own portfolio and chat.
 Cash uses its own `cash-count-v1` rubric. It evaluates the count and cash inclusion.
 Amounts in final prose and converted totals are outside that rubric. Cash judge
 calibration uses eight human-labeled examples in datasets/cash_examples.json.
+
+## Multi-turn portfolio counts
+
+The third live scenario runs holdings, cash, then total-position questions in
+one thread. Setup and cleanup wrap the entire dialogue. Each turn saves a
+separate NDJSON trace and question, answer, checks and status in report.json.
+The judge receives the preceding real questions and answers as context.
+The final rubric requires six total positions with a four-investment/two-cash
+breakdown. Final-turn tool calls are optional because the chat already has evidence.
+
+Promptfoo shows three named dialogue-step assertions and the full dialogue output.
+A quality FAIL allows later turns to execute. An assistant or judge execution
+ERROR stops subsequent turns, recorded as SKIPPED in output and metadata.
+Skipped-step assertions are unsuccessful and explicitly say SKIPPED.
+This keeps the overall command unsuccessful for incomplete dialogues.
+
+The new total-position rubric has not yet been calibrated on human-labeled answers.
 
 ## Architecture
 
