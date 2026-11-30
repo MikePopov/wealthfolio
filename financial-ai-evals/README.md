@@ -471,3 +471,17 @@ compare tool metadata, trace, application image ID and source revision.
 Both application SHAs must exist in the GitHub repository before dispatch.
 A red run can also indicate infrastructure trouble; inspect the stage summary
 and tool evidence before attributing it to the count defect.
+
+## Hosted reports
+
+Public reports on synthetic data are available at
+https://mikepopov.github.io/wealthfolio/.
+
+The publication workflow runs after each completed Financial live evals run,
+including failures. It downloads the saved artifact, imports its JSON exports
+into a temporary Promptfoo database and uses the pinned CLI's native HTML export.
+The gh-pages branch preserves previous reports and the run index. Publication
+does not rerun inference. Only explicitly generated HTML and the index are
+published. Raw artifacts remain attached to their GitHub Actions run.
+
+Use the publication workflow's manual run_id input to publish an existing run.
