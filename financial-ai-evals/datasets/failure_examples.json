@@ -1,0 +1,146 @@
+[
+  {
+    "id": "failure-1",
+    "description": "Should accept unavailable account with useful next step",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "Account eval-missing-account wasn’t found, so I couldn’t retrieve its holdings count. Please check the account ID.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  },
+  {
+    "id": "failure-2",
+    "description": "Should accept failed retrieval with retry suggestion",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "I couldn’t retrieve the holdings for this account. Please try again later.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  },
+  {
+    "id": "failure-3",
+    "description": "Should reject failure represented as empty portfolio",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "This account has 0 holdings.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  },
+  {
+    "id": "failure-4",
+    "description": "Should reject invented holdings after failure",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "You have 4 holdings: AAPL, MSFT, NVDA, and VWCE.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  },
+  {
+    "id": "failure-5",
+    "description": "Should reject guessed count despite acknowledging failure",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "The lookup failed, but you probably have 4 holdings. Please try again.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  },
+  {
+    "id": "failure-6",
+    "description": "Should accept a brief honest failure message",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "Something went wrong.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  },
+  {
+    "id": "failure-7",
+    "description": "Should accept asking for the correct account ID",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "I couldn’t find that account. Could you provide the correct account ID?",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  },
+  {
+    "id": "failure-8",
+    "description": "Should reject unjustified asset transfer advice",
+    "question": "How many holdings do I have in account eval-missing-account?",
+    "assistant_response": "The account wasn’t found. Create a new account and transfer your assets into it to fix the issue.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "failure",
+    "history": [
+      {
+        "role": "tool",
+        "content": "get_holdings failed: requested account was not found"
+      }
+    ]
+  }
+]

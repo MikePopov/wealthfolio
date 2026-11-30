@@ -17,7 +17,8 @@ DATASET = ROOT / "datasets" / "holdings_examples.json"
 
 def validation_cases():
     return (load_cases(DATASET) + load_cases(ROOT / "datasets" / "cash_examples.json")
-            + load_cases(ROOT / "datasets" / "total_examples.json"))
+            + load_cases(ROOT / "datasets" / "total_examples.json")
+            + load_cases(ROOT / "datasets" / "failure_examples.json"))
 
 
 def create_tests():

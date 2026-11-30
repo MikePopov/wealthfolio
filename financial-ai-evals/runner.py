@@ -25,7 +25,7 @@ class GoldenCase(BaseModel):
     assistant_response: str
     ground_truth: GroundTruth
     human_label: Literal["PASS", "FAIL"]
-    rubric: Literal["holdings", "cash", "total"] = "holdings"
+    rubric: Literal["holdings", "cash", "total", "failure"] = "holdings"
     history: list[dict[str, str]] | None = None
 
 
@@ -42,12 +42,13 @@ def load_cases(path: Path) -> list[GoldenCase]:
 def run_cases(cases: list[GoldenCase], *, client: OpenAI, model: str) -> dict:
     from evaluators.cash import CASH_INSTRUCTIONS
     from evaluators.total import TOTAL_INSTRUCTIONS
+    from evaluators.failure import INSTRUCTIONS as FAILURE_INSTRUCTIONS
     results = []
     for case in cases:
-        instructions = {"cash": CASH_INSTRUCTIONS, "total": TOTAL_INSTRUCTIONS}.get(case.rubric, JUDGE_INSTRUCTIONS)
+        instructions = {"cash": CASH_INSTRUCTIONS, "total": TOTAL_INSTRUCTIONS, "failure": FAILURE_INSTRUCTIONS}.get(case.rubric, JUDGE_INSTRUCTIONS)
         row = {"case_id": case.id, "human_label": case.human_label,
                "rubric": case.rubric,
-               "prompt_version": {"cash": "cash-count-v1", "total": "total-count-v2"}.get(case.rubric, PROMPT_VERSION),
+               "prompt_version": {"cash": "cash-count-v1", "total": "total-count-v2", "failure": "holdings-failure-v2"}.get(case.rubric, PROMPT_VERSION),
                "prompt_sha256": hashlib.sha256(instructions.encode()).hexdigest()}
         try:
             result = judge_holdings(

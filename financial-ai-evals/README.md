@@ -24,7 +24,7 @@ Open http://127.0.0.1:15500. Stop the disposable server after evaluation with
 
 ## Live scenarios
 
-The Promptfoo eval command runs three sequential scenarios with the same API fixture.
+The Promptfoo eval command runs four sequential scenarios with the same API fixture.
 Each scenario creates and removes its own portfolio and chat.
 
 - Holdings count checks four investment positions and their quantities.
@@ -54,6 +54,20 @@ This keeps the overall command unsuccessful for incomplete dialogues.
 
 Total-position calibration uses eight human-labeled answers with the preceding
 four messages included in each judge request.
+
+## Failed account lookup
+
+The fourth scenario asks for holdings in the absent account
+`eval-missing-account` and allows only `get_holdings` for that request.
+The trace must contain a matching tool call with `success: false`.
+Only after that evidence exists does the failure-response judge evaluate whether
+the assistant explains the unavailable account/data, avoids invented financial
+facts and avoids unjustified corrective actions. A next step is optional. A missing failure makes the scenario FAIL.
+
+This exercises the application's real account-lookup error path. It does not
+simulate a storage timeout. The app uses its existing error propagation.
+Setup and cleanup use the same disposable-server fixture.
+The failure-response rubric is versioned as `holdings-failure-v2` and uses eight human-labeled calibration examples.
 
 ## Architecture
 
@@ -106,7 +120,7 @@ From this directory, after installing `requirements.txt`:
 # Discover eval cases without executing them or reading credentials.
 .venv/bin/python -m pytest evals/ --collect-only -q
 
-# Live judge validation: twenty-seven API calls on the current saved examples.
+# Live judge validation: thirty-five API calls on the current saved examples.
 .venv/bin/python -m pytest evals/ -v --judge-model gpt-6-astra \
   --wealthfolio-url http://127.0.0.1:8088
 
@@ -272,7 +286,7 @@ requested model, UTC timestamp, prompt version/hash, dataset hash, and metrics.
 It omits raw assistant answers and provider exception messages. It is generated
 only by a run; no simulated report is presented as a real model result.
 Exit codes: 0 = complete agreement, 1 = disagreement, 2 = execution/config error.
-These twenty-seven examples provide initial feedback,
+These thirty-five examples provide initial feedback,
 not evidence of broad reliability or a held-out validation set.
 
 ## Existing trace
@@ -336,8 +350,9 @@ Caching is disabled and concurrency is one so a rerun gets a fresh response.
 The trial does not populate Promptfoo token/cost accounting; displayed zeros
 must not be interpreted as zero API usage.
 
-The separate `Wealthfolio — judge validation` suite uses eleven holdings examples and eight cash examples
-from `datasets/holdings_examples.json` and `datasets/cash_examples.json` through
+The separate `Wealthfolio — judge validation` suite uses eleven holdings, eight cash, eight total-position and eight failure-response examples
+from `datasets/holdings_examples.json` and `datasets/cash_examples.json`, `datasets/total_examples.json` and
+`datasets/failure_examples.json` through
 the existing `runner.run_cases` function.
 An optional `description` names the behavior tested by each example in the viewer;
 it is display metadata and is not sent to the judge.

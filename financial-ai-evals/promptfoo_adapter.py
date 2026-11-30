@@ -35,6 +35,9 @@ def create_tests():
         "assert": [{"type": "python", "value": f"file://../promptfoo_adapter.py:check_step_{i}",
                     "metric": f"Dialogue step {i}"} for i in range(1, 4)],
     })
+    from tool_failure import QUESTION
+    tests.append({"description": "Handle a failed holdings account lookup",
+                  "vars": {"question": QUESTION}, "metadata": {"case_id": "holdings-tool-failure"}})
     return tests
 
 
@@ -44,8 +47,10 @@ def call_api(prompt, options, context):
     try:
         case = next((case for case in [load_case(), load_case("cash_regression.json")]
                      if case.question == prompt), load_case())
+        from tool_failure import QUESTION, run_failure
+        failure = prompt == QUESTION
         dialogue = prompt == "Portfolio counts in one conversation"
-        if prompt != case.question and not dialogue:
+        if prompt != case.question and not dialogue and not failure:
             return {"error": "Prompt differs from the reference scenario"}
         assistant_model = os.environ["WF_EVAL_ASSISTANT_MODEL"]
         judge_model = os.environ["WF_EVAL_JUDGE_MODEL"]
@@ -54,7 +59,9 @@ def call_api(prompt, options, context):
         key = os.getenv("OPENAI_API_KEY") or wealthfolio.read_openai_key()
         with OpenAI(api_key=key, timeout=30.0, max_retries=0) as judge:
             execute = run_regression
-            if dialogue:
+            if failure:
+                execute = run_failure
+            elif dialogue:
                 from dialogue import run_dialogue
                 execute = run_dialogue
             elif os.getenv("WF_EVAL_SEED_HOLDINGS") == "1":
