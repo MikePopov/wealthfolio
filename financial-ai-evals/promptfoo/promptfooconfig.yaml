@@ -1,7 +1,7 @@
-description: Wealthfolio — holdings count
+description: Wealthfolio — portfolio position counts
 sharing: false
 prompts:
-  - label: Portfolio holdings
+  - label: Portfolio positions
     raw: '{{question}}'
 providers:
   - id: file://../promptfoo_adapter.py

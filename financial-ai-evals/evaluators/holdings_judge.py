@@ -56,6 +56,7 @@ def judge_holdings(
     *,
     client: OpenAI,
     model: str,
+    instructions: str = JUDGE_INSTRUCTIONS,
 ) -> JudgeResult:
     """Evaluate one response. API errors propagate to the calling runner.
 
@@ -64,7 +65,7 @@ def judge_holdings(
     """
     response = client.responses.parse(
         model=model,
-        instructions=JUDGE_INSTRUCTIONS,
+        instructions=instructions,
         input=json.dumps(
             {
                 "question": question,

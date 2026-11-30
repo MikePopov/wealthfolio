@@ -26,12 +26,12 @@ def read_events(path: str | Path) -> list[dict]:
     return events
 
 
-def get_holdings_result(events: list[dict]) -> dict:
+def get_holdings_result(events: list[dict], tool_name="get_holdings") -> dict:
     call_ids = {
         event["toolCall"]["id"]
         for event in events
         if event.get("type") == "toolCall"
-        and event.get("toolCall", {}).get("name") == "get_holdings"
+        and event.get("toolCall", {}).get("name") == tool_name
     }
     for event in reversed(events):
         if event.get("type") != "toolResult":
@@ -40,9 +40,9 @@ def get_holdings_result(events: list[dict]) -> dict:
         if result.get("toolCallId") not in call_ids:
             continue
         if result.get("success") is not True:
-            raise ValueError("get_holdings tool call failed")
+            raise ValueError("Requested tool call failed")
         data = result.get("data", {})
-        if isinstance(data, dict) and "holdings" in data:
+        if isinstance(data, dict) :
             return data
     raise ValueError("No holdings tool result found")
 

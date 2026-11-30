@@ -22,6 +22,20 @@ Start the disposable server with `.venv/bin/python test_server.py start`, then r
 Open http://127.0.0.1:15500. Stop the disposable server after evaluation with
 `.venv/bin/python test_server.py stop`.
 
+## Live scenarios
+
+The Promptfoo eval command runs two sequential scenarios with the same API fixture.
+Each scenario creates and removes its own portfolio and chat.
+
+- Holdings count checks four investment positions and their quantities.
+- Cash count asks “How many cash positions do I have?”, checks EUR 12995 and
+  USD -6115 in the tool JSON, and judges whether the answer communicates two cash
+  positions including the negative balance.
+
+Cash uses its own `cash-count-v1` rubric. It evaluates the count and cash inclusion.
+Amounts in final prose and converted totals are outside that rubric. Cash judge
+calibration uses eight human-labeled examples in datasets/cash_examples.json.
+
 ## Architecture
 
 `trace → tool evaluator` checks structured holdings; independently,
@@ -73,7 +87,7 @@ From this directory, after installing `requirements.txt`:
 # Discover eval cases without executing them or reading credentials.
 .venv/bin/python -m pytest evals/ --collect-only -q
 
-# Live judge validation: eleven API calls on the current saved examples.
+# Live judge validation: nineteen API calls on the current saved examples.
 .venv/bin/python -m pytest evals/ -v --judge-model gpt-6-astra \
   --wealthfolio-url http://127.0.0.1:8088
 
@@ -239,7 +253,7 @@ requested model, UTC timestamp, prompt version/hash, dataset hash, and metrics.
 It omits raw assistant answers and provider exception messages. It is generated
 only by a run; no simulated report is presented as a real model result.
 Exit codes: 0 = complete agreement, 1 = disagreement, 2 = execution/config error.
-The eleven examples and even the full ten cases provide educational feedback,
+These nineteen examples provide initial feedback,
 not evidence of broad reliability or a held-out validation set.
 
 ## Existing trace
@@ -303,8 +317,9 @@ Caching is disabled and concurrency is one so a rerun gets a fresh response.
 The trial does not populate Promptfoo token/cost accounting; displayed zeros
 must not be interpreted as zero API usage.
 
-The separate `Wealthfolio — judge validation` suite uses the same eleven examples
-in `datasets/holdings_examples.json` and the existing `runner.run_cases` function.
+The separate `Wealthfolio — judge validation` suite uses eleven holdings examples and eight cash examples
+from `datasets/holdings_examples.json` and `datasets/cash_examples.json` through
+the existing `runner.run_cases` function.
 An optional `description` names the behavior tested by each example in the viewer;
 it is display metadata and is not sent to the judge.
 It calls only the judge, not Wealthfolio chat. Without `OPENAI_API_KEY`, the local

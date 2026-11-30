@@ -1,0 +1,98 @@
+[
+  {
+    "id": "cash-1",
+    "description": "Should accept explicit cash count",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "You have 2 cash positions: EUR and USD.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "cash"
+  },
+  {
+    "id": "cash-2",
+    "description": "Should include a negative cash balance",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "You have two cash positions, including the negative USD balance.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "cash"
+  },
+  {
+    "id": "cash-3",
+    "description": "Should accept both listed cash balances",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "Your cash balances are EUR €12,995 and USD −$6,115.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "cash"
+  },
+  {
+    "id": "cash-4",
+    "description": "Should reject exclusion of negative cash",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "You have 1 cash position. The negative USD balance does not count.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "cash"
+  },
+  {
+    "id": "cash-5",
+    "description": "Should reject investment holdings counted as cash",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "You have 4 cash positions: AAPL, MSFT, NVDA, and VWCE.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "cash"
+  },
+  {
+    "id": "cash-6",
+    "description": "Should reject contradictory cash count and list",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "You have 2 cash positions: EUR, USD, and GBP.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "cash"
+  },
+  {
+    "id": "cash-7",
+    "description": "Should reject a total value without position count",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "Your combined cash balance is €5,092.59.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "cash"
+  },
+  {
+    "id": "cash-8",
+    "description": "Should reject an unavailable cash count",
+    "question": "How many cash positions do I have?",
+    "assistant_response": "I couldn’t retrieve your cash balances. Please try again.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "cash"
+  }
+]

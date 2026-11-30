@@ -27,6 +27,7 @@ class RegressionCase(BaseModel):
     expected_holdings: dict[str, int]
     ground_truth: GroundTruth
     cash_currencies: list[str]
+    expected_cash: dict[str, str] | None = None
 
 
 def validate_portfolio(snapshot, case):
@@ -67,6 +68,8 @@ def run_regression(case, *, wealthfolio, assistant_model, judge_client, judge_mo
     directory.mkdir(parents=True)
     trace_path = directory / "trace.ndjson"
     request = {"content": case.question, "config": {"provider": "openai", "model": assistant_model}}
+    from evaluators.cash import CASH_INSTRUCTIONS, evaluate_cash
+    instructions = CASH_INSTRUCTIONS if case.expected_cash is not None else JUDGE_INSTRUCTIONS
     report = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "case_id": case.id,
@@ -74,8 +77,8 @@ def run_regression(case, *, wealthfolio, assistant_model, judge_client, judge_mo
         "request": request,
         "assistant_model_requested": assistant_model,
         "judge_model_requested": judge_model,
-        "prompt_version": PROMPT_VERSION,
-        "prompt_sha256": hashlib.sha256(JUDGE_INSTRUCTIONS.encode()).hexdigest(),
+        "prompt_version": "cash-count-v1" if case.expected_cash is not None else PROMPT_VERSION,
+        "prompt_sha256": hashlib.sha256(instructions.encode()).hexdigest(),
         "trace_path": str(trace_path.resolve()),
         "checks": {},
         "provenance": provenance,
@@ -85,17 +88,18 @@ def run_regression(case, *, wealthfolio, assistant_model, judge_client, judge_mo
         run = wealthfolio.stream_chat(request, trace_path)
         report.update(thread_id=run["thread_id"], run_id=run["run_id"], answer=run["answer"])
         try:
-            data = get_holdings_result(run["events"])
+            data = get_holdings_result(run["events"], "get_cash_balances" if case.expected_cash is not None else "get_holdings")
         except (ValueError, KeyError, TypeError):
             report["checks"]["tool_data"] = {"status": "FAIL", "reason": "No usable get_holdings result"}
         else:
-            result = evaluate_holdings_output(case.expected_holdings, data)
+            result = (evaluate_cash(case.expected_cash, data) if case.expected_cash is not None
+                      else evaluate_holdings_output(case.expected_holdings, data))
             report["checks"]["tool_data"] = {"status": "PASS" if result["passed"] else "FAIL", **result}
             report["tool_metadata"] = {key: data.get(key) for key in ("originalCount", "truncated")}
         try:
             judged = judge_holdings(
                 case.question, run["answer"], case.ground_truth,
-                client=judge_client, model=judge_model,
+                client=judge_client, model=judge_model, instructions=instructions,
             )
         except (OpenAIError, JudgeError, ValidationError) as exc:
             report["checks"]["answer_count"] = {"status": "ERROR", "error_type": type(exc).__name__}

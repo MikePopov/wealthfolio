@@ -15,6 +15,10 @@ ROOT = Path(__file__).resolve().parent
 DATASET = ROOT / "datasets" / "holdings_examples.json"
 
 
+def validation_cases():
+    return load_cases(DATASET) + load_cases(ROOT / "datasets" / "cash_examples.json")
+
+
 def create_tests():
     return [{
         "description": case.description or f"{case.id} · expected {case.human_label}",
@@ -24,13 +28,13 @@ def create_tests():
             "assistant_response": case.assistant_response,
             "human_label": case.human_label,
         },
-    } for case in load_cases(DATASET)]
+    } for case in validation_cases()]
 
 
 def call_api(prompt, options, context):
     try:
         case_id = context["vars"]["case_id"]
-        case = next(case for case in load_cases(DATASET) if case.id == case_id)
+        case = next(case for case in validation_cases() if case.id == case_id)
         expected_prompt = f"{case.question}\n\nSaved assistant answer: {case.assistant_response}"
         if prompt != expected_prompt:
             return {"error": "Prompt differs from the saved validation example"}
@@ -42,8 +46,8 @@ def call_api(prompt, options, context):
             report = run_cases([case], client=client, model=model)
         row = report["results"][0]
         metadata = {"result": row, "judge_model_requested": model,
-                    "prompt_version": report["prompt_version"],
-                    "prompt_sha256": report["prompt_sha256"],
+                    "prompt_version": row["prompt_version"],
+                    "prompt_sha256": row["prompt_sha256"],
                     "provenance": report["provenance"]}
         if row["status"] == "ERROR":
             return {"error": "Judge execution error: " + row["error_type"], "metadata": metadata}
@@ -77,7 +81,12 @@ def save_validation_report(export_path, report_path, *, model):
                          "human_label": result["vars"]["human_label"],
                          "status": "ERROR", "error_type": "ProviderExecutionError"})
     report = build_report(rows, model=model)
-    cases = {case.id: case for case in load_cases(DATASET)}
+    cases = {case.id: case for case in validation_cases()}
+    report["rubrics"] = {row["rubric"]: {"prompt_version": row["prompt_version"],
+                         "prompt_sha256": row["prompt_sha256"]}
+                         for row in rows if "rubric" in row}
+    report.pop("prompt_version", None)
+    report.pop("prompt_sha256", None)
     report["dataset_sha256"] = hashlib.sha256(json.dumps(
         [cases[row["case_id"]].model_dump() for row in rows], sort_keys=True,
     ).encode()).hexdigest()

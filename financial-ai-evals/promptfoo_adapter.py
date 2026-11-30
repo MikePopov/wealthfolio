@@ -12,14 +12,13 @@ from wealthfolio_client import WealthfolioClient
 ROOT = Path(__file__).resolve().parent
 
 
-def load_case():
+def load_case(filename="holdings_regression.json"):
     return RegressionCase.model_validate_json(
-        (ROOT / "datasets" / "holdings_regression.json").read_text()
+        (ROOT / "datasets" / filename).read_text()
     )
 
 
 def create_tests():
-    case = load_case()
     return [{
         "description": case.question,
         "vars": {"question": case.question},
@@ -28,13 +27,14 @@ def create_tests():
             "expected_non_cash_holdings": case.ground_truth.non_cash_holdings,
             "expected_cash_balances": case.ground_truth.cash_balances,
         },
-    }]
+    } for case in [load_case(), load_case("cash_regression.json")]]
 
 
 def call_api(prompt, options, context):
     """One fresh assistant response, one judge call, two displayed checks."""
     try:
-        case = load_case()
+        case = next((case for case in [load_case(), load_case("cash_regression.json")]
+                     if case.question == prompt), load_case())
         if prompt != case.question:
             return {"error": "Prompt differs from the reference scenario"}
         assistant_model = os.environ["WF_EVAL_ASSISTANT_MODEL"]
