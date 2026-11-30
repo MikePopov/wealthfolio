@@ -42,8 +42,9 @@ The third live scenario runs holdings, cash, then total-position questions in
 one thread. Setup and cleanup wrap the entire dialogue. Each turn saves a
 separate NDJSON trace and question, answer, checks and status in report.json.
 The judge receives the preceding real questions and answers as context.
-The final rubric requires six total positions with a four-investment/two-cash
-breakdown. Final-turn tool calls are optional because the chat already has evidence.
+The final rubric requires six total positions. The prior history supplies the
+four-investment/two-cash breakdown, so repeating it is optional. Any stated
+breakdown must agree with that history. Final-turn tool calls are optional because the chat already has evidence.
 
 Promptfoo shows three named dialogue-step assertions and the full dialogue output.
 A quality FAIL allows later turns to execute. An assistant or judge execution
@@ -51,7 +52,8 @@ ERROR stops subsequent turns, recorded as SKIPPED in output and metadata.
 Skipped-step assertions are unsuccessful and explicitly say SKIPPED.
 This keeps the overall command unsuccessful for incomplete dialogues.
 
-The new total-position rubric has not yet been calibrated on human-labeled answers.
+Total-position calibration uses eight human-labeled answers with the preceding
+four messages included in each judge request.
 
 ## Architecture
 
@@ -104,7 +106,7 @@ From this directory, after installing `requirements.txt`:
 # Discover eval cases without executing them or reading credentials.
 .venv/bin/python -m pytest evals/ --collect-only -q
 
-# Live judge validation: nineteen API calls on the current saved examples.
+# Live judge validation: twenty-seven API calls on the current saved examples.
 .venv/bin/python -m pytest evals/ -v --judge-model gpt-6-astra \
   --wealthfolio-url http://127.0.0.1:8088
 
@@ -270,7 +272,7 @@ requested model, UTC timestamp, prompt version/hash, dataset hash, and metrics.
 It omits raw assistant answers and provider exception messages. It is generated
 only by a run; no simulated report is presented as a real model result.
 Exit codes: 0 = complete agreement, 1 = disagreement, 2 = execution/config error.
-These nineteen examples provide initial feedback,
+These twenty-seven examples provide initial feedback,
 not evidence of broad reliability or a held-out validation set.
 
 ## Existing trace

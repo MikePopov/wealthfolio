@@ -16,7 +16,8 @@ DATASET = ROOT / "datasets" / "holdings_examples.json"
 
 
 def validation_cases():
-    return load_cases(DATASET) + load_cases(ROOT / "datasets" / "cash_examples.json")
+    return (load_cases(DATASET) + load_cases(ROOT / "datasets" / "cash_examples.json")
+            + load_cases(ROOT / "datasets" / "total_examples.json"))
 
 
 def create_tests():
@@ -48,7 +49,7 @@ def call_api(prompt, options, context):
         metadata = {"result": row, "judge_model_requested": model,
                     "prompt_version": row["prompt_version"],
                     "prompt_sha256": row["prompt_sha256"],
-                    "provenance": report["provenance"]}
+                    "provenance": report["provenance"], "history": case.history}
         if row["status"] == "ERROR":
             return {"error": "Judge execution error: " + row["error_type"], "metadata": metadata}
         return {"output": row["verdict"], "metadata": metadata}

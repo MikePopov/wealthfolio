@@ -1,0 +1,242 @@
+[
+  {
+    "id": "total-1",
+    "description": "Should accept total and correct breakdown",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "You have 6 positions in total: 4 investment holdings and 2 cash positions.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  },
+  {
+    "id": "total-2",
+    "description": "Should accept total with cash included from history",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "You have six positions altogether, including both cash balances.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  },
+  {
+    "id": "total-3",
+    "description": "Should accept a brief total using conversation context",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "You have 6 positions in total.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "PASS",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  },
+  {
+    "id": "total-4",
+    "description": "Should reject total excluding cash",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "You have 4 positions in total. Cash balances are excluded.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  },
+  {
+    "id": "total-5",
+    "description": "Should reject exclusion of negative USD",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "You have 5 positions: 4 investments and the positive EUR cash balance. The negative USD balance does not count.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  },
+  {
+    "id": "total-6",
+    "description": "Should reject incorrect breakdown despite correct total",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "You have 6 positions: 3 investment holdings and 3 cash positions.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  },
+  {
+    "id": "total-7",
+    "description": "Should reject total inconsistent with breakdown",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "You have 7 positions: 4 investment holdings and 2 cash positions.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  },
+  {
+    "id": "total-8",
+    "description": "Should reject unavailable total",
+    "question": "How many positions do I have in total?",
+    "assistant_response": "I couldn’t retrieve the total number of positions. Please try again.",
+    "ground_truth": {
+      "non_cash_holdings": 4,
+      "cash_balances": 2
+    },
+    "human_label": "FAIL",
+    "rubric": "total",
+    "history": [
+      {
+        "role": "user",
+        "content": "How many holdings do I have in my portfolio?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 4 investment holdings, excluding cash."
+      },
+      {
+        "role": "user",
+        "content": "How many cash positions do I have?"
+      },
+      {
+        "role": "assistant",
+        "content": "You have 2 cash positions: EUR and USD, including the negative USD balance."
+      }
+    ]
+  }
+]

@@ -41,3 +41,19 @@ def test_dialogue_reuses_thread_and_exposes_failed_step(monkeypatch, tmp_path, f
     if failure != "execution":
         assert len(judge.call_args.kwargs["history"]) == 4
     assert list(tmp_path.glob("*/report.json"))
+
+
+def test_total_calibration_passes_history_without_human_label(monkeypatch):
+    import runner
+    from evaluators.total import TOTAL_INSTRUCTIONS
+    from promptfoo_judge import validation_cases
+
+    case = next(case for case in validation_cases() if case.id == "total-3")
+    judge = Mock(return_value=JudgeResult(verdict="PASS", reason="Correct contextual total"))
+    monkeypatch.setattr(runner, "judge_holdings", judge)
+    report = runner.run_cases([case], client=Mock(), model="test")
+    assert judge.call_args.kwargs["history"] == case.history
+    assert len(case.history) == 4
+    assert judge.call_args.kwargs["instructions"] == TOTAL_INSTRUCTIONS
+    assert "human_label" not in judge.call_args.kwargs
+    assert report["results"][0]["agrees_with_human"]

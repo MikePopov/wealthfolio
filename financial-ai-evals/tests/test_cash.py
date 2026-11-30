@@ -31,7 +31,7 @@ def test_cash_validation_uses_cash_rubric_without_human_label(monkeypatch):
     judge = Mock(return_value=JudgeResult(verdict="FAIL", reason="No count provided"))
     monkeypatch.setattr(runner, "judge_holdings", judge)
     cases = validation_cases()
-    assert len(cases) == 19
+    assert len(cases) == 27
     case = next(case for case in cases if case.id == "cash-8")
     report = runner.run_cases([case], client=Mock(), model="test")
     assert report["results"][0]["agrees_with_human"]

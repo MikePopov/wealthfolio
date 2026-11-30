@@ -25,7 +25,8 @@ class GoldenCase(BaseModel):
     assistant_response: str
     ground_truth: GroundTruth
     human_label: Literal["PASS", "FAIL"]
-    rubric: Literal["holdings", "cash"] = "holdings"
+    rubric: Literal["holdings", "cash", "total"] = "holdings"
+    history: list[dict[str, str]] | None = None
 
 
 def load_cases(path: Path) -> list[GoldenCase]:
@@ -40,17 +41,19 @@ def load_cases(path: Path) -> list[GoldenCase]:
 
 def run_cases(cases: list[GoldenCase], *, client: OpenAI, model: str) -> dict:
     from evaluators.cash import CASH_INSTRUCTIONS
+    from evaluators.total import TOTAL_INSTRUCTIONS
     results = []
     for case in cases:
-        instructions = CASH_INSTRUCTIONS if case.rubric == "cash" else JUDGE_INSTRUCTIONS
+        instructions = {"cash": CASH_INSTRUCTIONS, "total": TOTAL_INSTRUCTIONS}.get(case.rubric, JUDGE_INSTRUCTIONS)
         row = {"case_id": case.id, "human_label": case.human_label,
                "rubric": case.rubric,
-               "prompt_version": "cash-count-v1" if case.rubric == "cash" else PROMPT_VERSION,
+               "prompt_version": {"cash": "cash-count-v1", "total": "total-count-v2"}.get(case.rubric, PROMPT_VERSION),
                "prompt_sha256": hashlib.sha256(instructions.encode()).hexdigest()}
         try:
             result = judge_holdings(
                 case.question, case.assistant_response, case.ground_truth,
                 client=client, model=model, instructions=instructions,
+                **({"history": case.history} if case.history is not None else {}),
             )
         except (OpenAIError, JudgeError, ValidationError) as exc:
             # Do not persist exception messages: provider errors may contain input.
