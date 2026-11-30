@@ -20,6 +20,7 @@ def main():
     parser.add_argument("--seed-holdings", action="store_true", help="API setup/cleanup on a disposable test server")
     parser.add_argument("--assistant-model")
     parser.add_argument("--judge-model")
+    parser.add_argument("--output", type=Path, help="Export this run to an explicit JSON path")
     parser.add_argument("--port", type=int, default=15500)
     args = parser.parse_args()
     if args.command == "eval" and (not args.assistant_model or not args.judge_model):
@@ -59,6 +60,9 @@ def main():
             )
             run_dir.mkdir(parents=True)
             export_path = run_dir / "promptfoo.json"
+        if args.output:
+            export_path = args.output.resolve()
+            export_path.parent.mkdir(parents=True, exist_ok=True)
         command = ["eval", "--config", config, "--no-cache",
                    "--max-concurrency", "1", "--output", str(export_path)]
         executable = [str(cli)]

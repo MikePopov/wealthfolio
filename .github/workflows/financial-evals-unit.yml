@@ -1,0 +1,30 @@
+name: Financial eval framework
+
+on:
+  pull_request:
+    paths:
+      - "financial-ai-evals/**"
+      - ".github/workflows/financial-evals-*.yml"
+  push:
+    branches: [main]
+    paths:
+      - "financial-ai-evals/**"
+      - ".github/workflows/financial-evals-*.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: financial-ai-evals/requirements.txt
+      - run: python -m venv financial-ai-evals/.venv
+      - run: financial-ai-evals/.venv/bin/python -m pip install -r financial-ai-evals/requirements.txt
+      - run: financial-ai-evals/.venv/bin/python -m pytest financial-ai-evals/tests -q

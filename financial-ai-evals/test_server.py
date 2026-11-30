@@ -57,10 +57,10 @@ def start(args):
         client.require_provider("openai")
         print(f"Test server ready: {client.origin} (container {args.container})")
         print("Encrypted disposable data stays in memory; keep this server running across scenarios.")
-    except Exception:
+    except BaseException:
         docker("rm", "-f", container_id)
         raise
-
+    return container_id
 
 
 def main():

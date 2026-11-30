@@ -10,17 +10,26 @@ python3 -m venv .venv
 
 ## Daily workflow
 
-Run unit tests with `.venv/bin/python -m pytest tests/ -q`.
-Start the disposable server with `.venv/bin/python test_server.py start`, then run:
+Run the entire pipeline with explicit models:
 
 ```sh
-.venv/bin/python promptfoo_cli.py eval --assistant-model gpt-6-astra --judge-model gpt-6-astra --wealthfolio-url http://127.0.0.1:18088 --wealthfolio-container wealthfolio-evals --seed-holdings
-.venv/bin/python promptfoo_cli.py judge --judge-model gpt-6-astra
-.venv/bin/python promptfoo_cli.py view
+.venv/bin/python pipeline.py --assistant-model gpt-6-astra --judge-model gpt-6-astra
 ```
 
-Open http://127.0.0.1:15500. Stop the disposable server after evaluation with
-`.venv/bin/python test_server.py stop`.
+The command runs unit tests, starts its own uniquely named disposable server on
+port 18089, validates all 35 judge examples, and runs four live scenarios.
+A failed stage stops subsequent stages. The owned container is removed in
+`finally`, including after Ctrl+C. Cleanup errors make the command fail.
+An existing server on the chosen port causes startup to fail. Choose another
+port with `--port`. `--image` selects an already-built image and
+`--key-source-url` selects the existing app for key lookup when OPENAI_API_KEY
+is absent. The image and Node/Promptfoo dependencies must already be installed.
+
+Each invocation saves exports, judge metrics and a summary under
+`reports/pipeline/<run-id>/`. The terminal prints stage statuses and links.
+Open the local results viewer with `.venv/bin/python promptfoo_cli.py view`;
+the printed links use its default port 15500.
+Individual commands below remain available for focused runs.
 
 ## Live scenarios
 
@@ -433,3 +442,32 @@ pnpm --filter frontend exec vitest run src/features/ai-assistant/components/tool
 Native runtime compilation needs the system dependencies and frontend placeholder
 described in CI. The live regression must target the rebuilt image; a checkout
 change alone cannot change an already running Docker container.
+
+
+## GitHub Actions demo
+
+`financial-evals-unit.yml` runs framework unit tests on relevant PRs and main
+updates. It requires no model credentials.
+
+`financial-evals-live.yml` is manually dispatched with a full application commit
+SHA and explicit model names. Configure OPENAI_API_KEY in repository Actions
+secrets. The framework comes from the workflow branch and the application is
+checked out separately at the selected SHA. The workflow builds that source,
+labels its image with the SHA, then runs the full pipeline. Reports and traces
+are uploaded even after failed evals. A fallback cleanup step removes owned test
+containers. The initial Docker build can take considerably longer than evals;
+subsequent builds import the GitHub Actions build cache.
+
+For the regression demonstration, dispatch the same workflow twice:
+
+- Before fix — `cf6681f437a4d9ddd7dbe917a6d38473a3c30ecb`.
+  The holdings tool metadata evaluator should expose the original cash-count bug.
+- After fix — use the full SHA of `a7e366005` or a later application commit
+  containing that correction.
+
+Keep the framework branch and model inputs identical. An intentionally failing
+quality check produces an actual failed workflow. Download both artifacts and
+compare tool metadata, trace, application image ID and source revision.
+Both application SHAs must exist in the GitHub repository before dispatch.
+A red run can also indicate infrastructure trouble; inspect the stage summary
+and tool evidence before attributing it to the count defect.
