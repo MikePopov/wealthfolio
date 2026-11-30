@@ -485,3 +485,8 @@ does not rerun inference. Only explicitly generated HTML and the index are
 published. Raw artifacts remain attached to their GitHub Actions run.
 
 Use the publication workflow's manual run_id input to publish an existing run.
+
+The full authenticated Promptfoo viewer is hosted at
+https://evals.165.232.116.140.sslip.io/.
+The publication workflow uploads reports there and links them in its Job Summary.
+Deployment details are in deploy/README.md.

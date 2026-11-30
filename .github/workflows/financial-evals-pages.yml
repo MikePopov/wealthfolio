@@ -50,6 +50,12 @@ jobs:
           [[ "$RUN_ID" =~ ^[0-9]+$ ]] || exit 1
           gh run view "$RUN_ID" --repo "$GITHUB_REPOSITORY" --json workflowName,status --jq 'select(.workflowName == "Financial live evals" and .status == "completed") | .workflowName' | grep -q .
           gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" --dir downloaded
+      - name: Upload to Promptfoo viewer
+        env:
+          PROMPTFOO_REPORT_URL: https://evals.165.232.116.140.sslip.io
+          PROMPTFOO_REPORT_USER: evals
+          PROMPTFOO_REPORT_PASSWORD: ${{ secrets.PROMPTFOO_REPORT_PASSWORD }}
+        run: python3 .github/scripts/upload_promptfoo.py --reports downloaded
       - name: Generate static reports
         env:
           RUN_ID: ${{ inputs.run_id || github.event.workflow_run.id }}

@@ -1,0 +1,6 @@
+evals.165.232.116.140.sslip.io {
+    basic_auth {
+        evals REPLACE_WITH_BCRYPT_HASH
+    }
+    reverse_proxy promptfoo:3000
+}
